@@ -2,10 +2,11 @@
 Output/
 Listing/
 
-# Keil project files
-*.uvopt
-*.uvprojx
+# Keil project files — keep .uvprojx / .uvoptx so the projects can be opened
+# (only user-specific GUI layouts, legacy options and backups are ignored)
 *.uvgui.*
+*.uvguix.*
+*.uvopt
 *.uvproj.saved_uv4
 *.bak
 

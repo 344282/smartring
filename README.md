@@ -1,0 +1,90 @@
+# 野火「指南者」STM32 嵌入式实验工程
+
+基于野火指南者开发板（STM32F103VET6，72MHz）的 Keil uVision5 实验代码，涵盖蜂鸣器 SOS 求救信号、RGB 全彩 LED 七色循环、按键控制等实验。全部采用 STM32 标准外设库（StdPeriph Library）编写，不使用 HAL 库。
+
+## 硬件平台与引脚
+
+| 外设 | 引脚 | 有效电平 | 说明 |
+|------|------|----------|------|
+| 有源蜂鸣器 | PA8 | 高电平响 | Q4(S8050) 低边驱动 |
+| RGB LED（共阳极） | PB1=红, PB0=绿, PB5=蓝 | 低电平亮 | 分别串 100Ω/330Ω/470Ω |
+| 按键 KEY1 | PA0 | 高电平有效 | 经 4.7K 下拉到 GND，按键接 3V3 |
+| 按键 KEY2 | PC13 | 高电平有效 | 同上 |
+
+按键与蜂鸣器、LED 三者极性不同，修改代码时请注意：蜂鸣器高电平响，LED 低电平亮，按键按下为高电平。
+
+## 目录结构
+
+```
+Demo_Code/
+├── README.md                     本说明文件
+├── .gitignore                    Git 忽略规则（编译产物不入库）
+├── Libraries/                    STM32 标准外设库 + CMSIS 内核文件
+│   ├── CMSIS/                    core_cm3、system_stm32f10x、stm32f10x.h
+│   └── FWlib/                    GPIO、RCC、misc 等外设库源码与头文件
+├── Project/RVMDK（uv4）/          Keil uVision5 工程文件
+│   ├── KEY.uvprojx               【推荐】按键控制工程：K1 控 LED，K2 控蜂鸣器
+│   ├── LED.uvprojx               七色 LED 单独演示工程
+│   ├── SOS.uvprojx               蜂鸣器 SOS 单独演示工程
+│   ├── iSO-STM32.uvprojx         原始模板工程（蜂鸣器/LED 早期实验）
+│   └── RTE/                      Keil Run-Time Environment 配置
+├── User/                         用户代码
+│   ├── keyctrl/                  【核心】按键控制模块化实现（无定时器）
+│   │   ├── main_key.c            主程序：初始化 + 按键扫描 + 状态机调度
+│   │   ├── bsp_delay.c/.h        纯软件毫秒延时（无定时器）
+│   │   ├── bsp_key.c/.h          按键驱动：PA0/PC13 初始化、自动极性识别、20ms 消抖
+│   │   ├── bsp_rgbled.c/.h       RGB LED 底层驱动：GPIO 初始化、7 色设置、熄灭
+│   │   ├── bsp_buzzer.c/.h       蜂鸣器底层驱动：PA8 开/关
+│   │   ├── app_led.c/.h          LED 应用层：7 色非阻塞状态机（启停 + 1s 换色）
+│   │   └── app_beep.c/.h         蜂鸣器应用层：SOS 非阻塞状态机（启停 + 节奏表）
+│   ├── beep/bsp_beep.c/.h        早期蜂鸣器实验驱动：两短一长、SOS（阻塞延时版）
+│   ├── led/bsp_led.c/.h          早期 LED 实验驱动：7 色循环（SysTick 延时版）
+│   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
+│   ├── main_led.c                独立 LED 演示主程序
+│   ├── main_sos.c                独立 SOS 演示主程序
+│   ├── stm32f10x_it.c/.h         中断服务函数
+│   └── stm32f10x_conf.h          标准外设库配置文件
+├── Output/                       编译输出（hex/axf/o 等，已忽略，不入库）
+└── Listing/                      链接 map / 汇编 lst（已忽略，不入库）
+```
+
+## 模块设计说明（keyctrl，按键控制版）
+
+采用「底层驱动 bsp → 应用层 app → 主程序调度」三层模块化设计，**不使用任何定时器**（含 SysTick），全部时序由主循环的软件 1ms 节拍驱动。
+
+| 层级 | 文件 | 作用 |
+|------|------|------|
+| 底层 | bsp_delay | volatile 空循环实现 ms 延时，供按键消抖与主循环节拍使用 |
+| 底层 | bsp_key | 按键 GPIO 初始化；上电采样空闲电平自动适配高/低有效；电平变化沿触发 + 20ms 软件消抖；长按只触发一次 |
+| 底层 | bsp_rgbled | PB0/PB1/PB5 推挽输出；共阳极低电平点亮；7 色枚举与设置 |
+| 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
+| 应用层 | app_led | 7 色循环状态机：启停标志 + tick 计数，每 1000ms 换一色，红→绿→蓝→黄→品红→青→白 |
+| 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
+| 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
+
+两个应用状态机相互独立，可同时运行；按 K1 只影响 LED，按 K2 只影响蜂鸣器。
+
+## 功能说明
+
+按键控制工程（KEY.uvprojx）：
+- 上电默认：LED 熄灭、蜂鸣器静音。
+- 按 K1(PA0)：LED 启动七色循环（立刻亮红灯）；再按一次熄灭。
+- 按 K2(PC13)：蜂鸣器播放 SOS；再按一次停止。
+- 两者互不影响，可同时工作。
+
+## 编译与下载
+
+1. 用 Keil uVision5 打开 `Project/RVMDK（uv4）/KEY.uvprojx`（路径含中文全角括号，注意编码）。
+2. 按 F7 编译，确认 0 Error / 0 Warning；hex 输出到 `Output/KEY_FW.hex`。
+3. 开发板 USB-MINI 口接电脑，在设备管理器中确认串口号（本机为 COM4）。
+4. 用 mcuisp / FlyMcu 选择 hex 文件，波特率 115200，DTR/RTS 选择
+   「DTR 低电平复位，RTS 高电平进 BootLoader」，点击开始编程。
+   - 注意：mcuisp 配置中文件路径指向 `Output/Hex_ZH.hex`，下载前请将最新 hex 复制为该文件。
+5. 下载成功后程序自动从 0x08000000 开始运行。
+
+## 备注
+
+- 蜂鸣器驱动为有源蜂鸣器，只需给电即响，无需 PWM。
+- RGB LED 为共阳极，GPIO 输出低电平点亮。
+- 按键电路：节点经 4.7K 下拉到地，按键另一端接 3V3，因此按下为高电平；104 电容用于硬件消抖。
+- 早期 `beep/`、`led/` 目录下的驱动使用阻塞延时或 SysTick，保留了从简单到模块化的演进过程，供学习对比。
