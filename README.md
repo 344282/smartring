@@ -28,17 +28,19 @@ Demo_Code/
 │   ├── SOS.uvprojx               蜂鸣器 SOS 单独演示工程
 │   ├── iSO-STM32.uvprojx         原始模板工程（蜂鸣器/LED 早期实验）
 │   └── RTE/                      Keil Run-Time Environment 配置
-├── User/                         用户代码
-│   ├── keyctrl/                  【核心】按键控制模块化实现（无定时器）
+├── User/                         用户代码（按模块分目录，见下方说明）
+│   ├── keyctrl/                  【按键控制模块】按键检测与主程序调度
 │   │   ├── main_key.c            主程序：初始化 + 按键扫描 + 状态机调度
-│   │   ├── bsp_delay.c/.h        纯软件毫秒延时（无定时器）
 │   │   ├── bsp_key.c/.h          按键驱动：PA0/PC13 初始化、自动极性识别、20ms 消抖
-│   │   ├── bsp_rgbled.c/.h       RGB LED 底层驱动：GPIO 初始化、7 色设置、熄灭
-│   │   ├── bsp_buzzer.c/.h       蜂鸣器底层驱动：PA8 开/关
+│   │   └── bsp_delay.c/.h        纯软件毫秒延时（无定时器），供按键消抖与主循环节拍使用
+│   ├── led/                      【LED 模块】RGB LED 所有底层与应用代码
+│   │   ├── bsp_rgbled.c/.h       RGB LED 底层驱动：PB0/PB1/PB5、7 色设置、熄灭
 │   │   ├── app_led.c/.h          LED 应用层：7 色非阻塞状态机（启停 + 1s 换色）
-│   │   └── app_beep.c/.h         蜂鸣器应用层：SOS 非阻塞状态机（启停 + 节奏表）
-│   ├── beep/bsp_beep.c/.h        早期蜂鸣器实验驱动：两短一长、SOS（阻塞延时版）
-│   ├── led/bsp_led.c/.h          早期 LED 实验驱动：7 色循环（SysTick 延时版）
+│   │   └── bsp_led.c/.h          早期 LED 实验驱动：7 色循环（SysTick 延时版）
+│   ├── beep/                     【蜂鸣器模块】蜂鸣器所有底层与应用代码
+│   │   ├── bsp_buzzer.c/.h       蜂鸣器底层驱动：PA8 开/关
+│   │   ├── app_beep.c/.h         蜂鸣器应用层：SOS 非阻塞状态机（启停 + 节奏表）
+│   │   └── bsp_beep.c/.h         早期蜂鸣器实验驱动：两短一长、SOS（阻塞延时版）
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -48,19 +50,28 @@ Demo_Code/
 └── Listing/                      链接 map / 汇编 lst（已忽略，不入库）
 ```
 
-## 模块设计说明（keyctrl，按键控制版）
+## 模块设计说明（按键控制版）
 
-采用「底层驱动 bsp → 应用层 app → 主程序调度」三层模块化设计，**不使用任何定时器**（含 SysTick），全部时序由主循环的软件 1ms 节拍驱动。
+采用「底层驱动 bsp → 应用层 app → 主程序调度」三层模块化设计，文件按职责分在三个目录：
+- `User/keyctrl/`：按键检测 + 软件延时 + 主程序调度
+- `User/led/`：RGB LED 底层驱动 + LED 应用状态机
+- `User/beep/`：蜂鸣器底层驱动 + 蜂鸣器应用状态机
 
-| 层级 | 文件 | 作用 |
-|------|------|------|
-| 底层 | bsp_delay | volatile 空循环实现 ms 延时，供按键消抖与主循环节拍使用 |
-| 底层 | bsp_key | 按键 GPIO 初始化；上电采样空闲电平自动适配高/低有效；电平变化沿触发 + 20ms 软件消抖；长按只触发一次 |
-| 底层 | bsp_rgbled | PB0/PB1/PB5 推挽输出；共阳极低电平点亮；7 色枚举与设置 |
-| 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
-| 应用层 | app_led | 7 色循环状态机：启停标志 + tick 计数，每 1000ms 换一色，红→绿→蓝→黄→品红→青→白 |
-| 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
-| 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
+**不使用任何定时器**（含 SysTick），全部时序由主循环的软件 1ms 节拍驱动。
+
+| 目录 | 层级 | 文件 | 作用 |
+|------|------|------|------|
+| keyctrl | 底层 | bsp_delay | volatile 空循环实现 ms 延时，供按键消抖与主循环节拍使用 |
+| keyctrl | 底层 | bsp_key | 按键 GPIO 初始化；上电采样空闲电平自动适配高/低有效；电平变化沿触发 + 20ms 软件消抖；长按只触发一次 |
+| led | 底层 | bsp_rgbled | PB0/PB1/PB5 推挽输出；共阳极低电平点亮；7 色枚举与设置 |
+| beep | 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
+| led | 应用层 | app_led | 7 色循环状态机：启停标志 + tick 计数，每 1000ms 换一色，红→绿→蓝→黄→品红→青→白 |
+| beep | 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
+| keyctrl | 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
+
+Keil 工程 `KEY.uvprojx` 中对应分为 KEYCTRL / LED / BEEP 三个文件组，与目录一一对应。
+编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`，
+跨模块头文件（如 main_key.c 引用 app_led.h）可直接按文件名包含。
 
 两个应用状态机相互独立，可同时运行；按 K1 只影响 LED，按 K2 只影响蜂鸣器。
 
