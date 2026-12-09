@@ -43,6 +43,7 @@ void BEEP_On(void);               /* 蜂鸣器响  */
 void BEEP_Off(void);              /* 蜂鸣器不响 */
 void BEEP_Delay_ms(uint16_t ms);  /* 毫秒级软件延时（用于 rhythms） */
 void BEEP_TwoShortOneLong(void);  /* 两短一长鸣叫（滴-滴-滴——） */
+void BEEP_SOS(void);              /* SOS 求救信号（... --- ...） */
 
 #endif /* __BSP_BEEP_H */
 

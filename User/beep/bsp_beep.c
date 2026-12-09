@@ -117,4 +117,56 @@ void BEEP_TwoShortOneLong(void)
     BEEP_Delay_ms(500);
 }
 
+/**
+  * @brief  SOS 求救信号 —— 三短、三长、三短（摩尔斯电码 ... --- ...）
+  *         节奏：短响 100ms，长响 400ms，同字母内间隔 200ms，字母间间隔 500ms，
+  *               一轮结束停顿 800ms。
+  * @param  无
+  * @retval 无
+  */
+void BEEP_SOS(void)
+{
+    /* S = 三短 ... */
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(500);   /* 字母间间隔 */
+
+    /* O = 三长 --- */
+    BEEP_On();
+    BEEP_Delay_ms(400);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(400);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(400);
+    BEEP_Off();
+    BEEP_Delay_ms(500);   /* 字母间间隔 */
+
+    /* S = 三短 ... */
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(200);
+    BEEP_On();
+    BEEP_Delay_ms(100);
+    BEEP_Off();
+    BEEP_Delay_ms(800);   /* 本轮结束停顿 */
+}
+
 /*********************************END OF FILE**********************************/
