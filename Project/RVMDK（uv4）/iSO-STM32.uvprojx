@@ -369,7 +369,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_HD, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\led;..\..\User\SysTick;..\..\User\usart;..\..\User\ds18b20;..\..\User\Key;..\..\User\beep;..\..\User\lcd</IncludePath>
+              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -470,32 +470,82 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>USER</GroupName>
+          <GroupName>KEYCTRL</GroupName>
           <Files>
             <File>
-              <FileName>main.c</FileName>
+              <FileName>main_key.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\User\main.c</FilePath>
+              <FilePath>..\..\User\keyctrl\main_key.c</FilePath>
             </File>
             <File>
-              <FileName>bsp_beep.c</FileName>
+              <FileName>bsp_delay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\User\beep\bsp_beep.c</FilePath>
+              <FilePath>..\..\User\keyctrl\bsp_delay.c</FilePath>
             </File>
             <File>
-              <FileName>bsp_beep.h</FileName>
+              <FileName>bsp_delay.h</FileName>
               <FileType>5</FileType>
-              <FilePath>..\..\User\beep\bsp_beep.h</FilePath>
+              <FilePath>..\..\User\keyctrl\bsp_delay.h</FilePath>
             </File>
             <File>
-              <FileName>bsp_led.c</FileName>
+              <FileName>bsp_key.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\User\led\bsp_led.c</FilePath>
+              <FilePath>..\..\User\keyctrl\bsp_key.c</FilePath>
             </File>
             <File>
-              <FileName>bsp_led.h</FileName>
+              <FileName>bsp_key.h</FileName>
               <FileType>5</FileType>
-              <FilePath>..\..\User\led\bsp_led.h</FilePath>
+              <FilePath>..\..\User\keyctrl\bsp_key.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>LED</GroupName>
+          <Files>
+            <File>
+              <FileName>bsp_rgbled.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\led\bsp_rgbled.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_rgbled.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\led\bsp_rgbled.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_led.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\led\app_led.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_led.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\led\app_led.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>BEEP</GroupName>
+          <Files>
+            <File>
+              <FileName>bsp_buzzer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\beep\bsp_buzzer.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_buzzer.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\beep\bsp_buzzer.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_beep.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\beep\app_beep.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_beep.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\beep\app_beep.h</FilePath>
             </File>
           </Files>
         </Group>

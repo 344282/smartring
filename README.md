@@ -23,10 +23,11 @@ Demo_Code/
 │   ├── CMSIS/                    core_cm3、system_stm32f10x、stm32f10x.h
 │   └── FWlib/                    GPIO、RCC、misc 等外设库源码与头文件
 ├── Project/RVMDK（uv4）/          Keil uVision5 工程文件
-│   ├── KEY.uvprojx               【推荐】按键控制工程：K1 控 LED，K2 控蜂鸣器
-│   ├── LED.uvprojx               七色 LED 单独演示工程
-│   ├── SOS.uvprojx               蜂鸣器 SOS 单独演示工程
-│   ├── iSO-STM32.uvprojx         原始模板工程（蜂鸣器/LED 早期实验）
+│   ├── iSO-STM32.uvprojx         【主工程】按键控制：K1 控 LED，K2 控蜂鸣器
+│   │                              （输出 Hex_ZH.hex，mcuisp 直接下载）
+│   ├── KEY.uvprojx               按键控制工程副本（输出 KEY_FW.hex，功能同上）
+│   ├── LED.uvprojx               七色 LED 单独演示工程（早期实验）
+│   ├── SOS.uvprojx               蜂鸣器 SOS 单独演示工程（早期实验）
 │   └── RTE/                      Keil Run-Time Environment 配置
 ├── User/                         用户代码（按模块分目录，见下方说明）
 │   ├── keyctrl/                  【按键控制模块】按键检测与主程序调度
@@ -69,7 +70,7 @@ Demo_Code/
 | beep | 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
 | keyctrl | 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
 
-Keil 工程 `KEY.uvprojx` 中对应分为 KEYCTRL / LED / BEEP 三个文件组，与目录一一对应。
+Keil 主工程 `iSO-STM32.uvprojx` 中对应分为 KEYCTRL / LED / BEEP 三个文件组，与目录一一对应。
 编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`，
 跨模块头文件（如 main_key.c 引用 app_led.h）可直接按文件名包含。
 
@@ -77,7 +78,7 @@ Keil 工程 `KEY.uvprojx` 中对应分为 KEYCTRL / LED / BEEP 三个文件组�
 
 ## 功能说明
 
-按键控制工程（KEY.uvprojx）：
+按键控制工程（iSO-STM32.uvprojx / KEY.uvprojx，两者功能相同）：
 - 上电默认：LED 熄灭、蜂鸣器静音。
 - 按 K1(PA0)：LED 启动七色循环（立刻亮红灯）；再按一次熄灭。
 - 按 K2(PC13)：蜂鸣器播放 SOS；再按一次停止。
@@ -85,12 +86,12 @@ Keil 工程 `KEY.uvprojx` 中对应分为 KEYCTRL / LED / BEEP 三个文件组�
 
 ## 编译与下载
 
-1. 用 Keil uVision5 打开 `Project/RVMDK（uv4）/KEY.uvprojx`（路径含中文全角括号，注意编码）。
-2. 按 F7 编译，确认 0 Error / 0 Warning；hex 输出到 `Output/KEY_FW.hex`。
+1. 用 Keil uVision5 打开 `Project/RVMDK（uv4）/iSO-STM32.uvprojx`（路径含中文全角括号，注意编码）。
+2. 按 F7 编译，确认 0 Error / 0 Warning；hex 输出到 `Output/Hex_ZH.hex`（KEY.uvprojx 则输出 KEY_FW.hex，两者内容相同）。
 3. 开发板 USB-MINI 口接电脑，在设备管理器中确认串口号（本机为 COM4）。
 4. 用 mcuisp / FlyMcu 选择 hex 文件，波特率 115200，DTR/RTS 选择
    「DTR 低电平复位，RTS 高电平进 BootLoader」，点击开始编程。
-   - 注意：mcuisp 配置中文件路径指向 `Output/Hex_ZH.hex`，下载前请将最新 hex 复制为该文件。
+   - mcuisp 配置已指向 `Output/Hex_ZH.hex`，直接用主工程编译即可，无需手动复制文件。
 5. 下载成功后程序自动从 0x08000000 开始运行。
 
 ## 备注
