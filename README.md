@@ -70,10 +70,11 @@ Demo_Code/
 | beep | 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
 | keyctrl | 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
 
-Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / KEYCTRL / LED / BEEP 六个文件组，
-其中 KEYCTRL / LED / BEEP 三组与磁盘上的 `User/keyctrl`、`User/led`、`User/beep` 三个模块目录一一对应，
-每组内既有底层驱动 bsp_* 也有应用层 app_*（及主程序 main_key）。
-注：Keil 的 Group 不支持嵌套子文件夹，无法做成"USER 下再分三个子组"的树形结构，因此三个模块组平铺显示。
+Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / USER / BSP 五个文件组：
+- **USER 组**：三个模块的应用层与主程序——main_key.c、bsp_key.c/.h、app_led.c/.h、app_beep.c/.h。
+- **BSP 组**：三个模块的底层驱动——bsp_delay.c/.h、bsp_rgbled.c/.h、bsp_buzzer.c/.h。
+  底层驱动必须留在工程里参与编译（应用层调用了它们的函数），因此单独归到 BSP 组，不混在 USER 里。
+磁盘上仍严格按 `User/keyctrl`、`User/led`、`User/beep` 三个目录模块化存放，与 Keil 分组是两种组织维度。
 编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`，
 跨模块头文件（如 main_key.c 引用 app_led.h）可直接按文件名包含。
 
