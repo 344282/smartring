@@ -470,7 +470,7 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>USER</GroupName>
+          <GroupName>KEYCTRL</GroupName>
           <Files>
             <File>
               <FileName>main_key.c</FileName>
@@ -497,6 +497,11 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\keyctrl\bsp_key.h</FilePath>
             </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>LED</GroupName>
+          <Files>
             <File>
               <FileName>bsp_rgbled.c</FileName>
               <FileType>1</FileType>
@@ -517,6 +522,11 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\led\app_led.h</FilePath>
             </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>BEEP</GroupName>
+          <Files>
             <File>
               <FileName>bsp_buzzer.c</FileName>
               <FileType>1</FileType>
