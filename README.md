@@ -42,6 +42,9 @@ Demo_Code/
 │   │   ├── bsp_buzzer.c/.h       蜂鸣器底层驱动：PA8 开/关
 │   │   ├── app_beep.c/.h         蜂鸣器应用层：SOS 非阻塞状态机（启停 + 节奏表）
 │   │   └── bsp_beep.c/.h         早期蜂鸣器实验驱动：两短一长、SOS（阻塞延时版）
+│   ├── usart/                    【串口模块】USART1 收发所有代码
+│   │   ├── bsp_usart.c/.h        USART1 底层驱动：PA9/PA10、115200-8-N-1、RX 中断 + 环形缓冲
+│   │   └── app_usart.c/.h        串口应用层：复位上报 "reset" + 接收回显
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -53,10 +56,11 @@ Demo_Code/
 
 ## 模块设计说明（按键控制版）
 
-采用「底层驱动 bsp → 应用层 app → 主程序调度」三层模块化设计，文件按职责分在三个目录：
+采用「底层驱动 bsp → 应用层 app → 主程序调度」三层模块化设计，文件按职责分在四个目录：
 - `User/keyctrl/`：按键检测 + 软件延时 + 主程序调度
 - `User/led/`：RGB LED 底层驱动 + LED 应用状态机
 - `User/beep/`：蜂鸣器底层驱动 + 蜂鸣器应用状态机
+- `User/usart/`：USART1 串口底层驱动 + 串口应用层
 
 **不使用任何定时器**（含 SysTick）；按键由 **EXTI 外部中断 + NVIC** 触发，
 LED/SOS 时序由主循环的软件 1ms 节拍驱动。
@@ -72,15 +76,22 @@ FWLB 组已加入 `stm32f10x_exti.c` 提供 EXTI 库支持。
 | keyctrl | 底层 | bsp_key | 按键 GPIO + EXTI/NVIC 中断初始化；上电采样空闲电平自动适配高/低有效；中断置事件标志，主循环 20ms 软件消抖 + 电平复核；长按只触发一次 |
 | led | 底层 | bsp_rgbled | PB0/PB1/PB5 推挽输出；共阳极低电平点亮；7 色枚举与设置 |
 | beep | 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
+| usart | 底层 | bsp_usart | PA9/PA10 USART1，115200-8-N-1；RX 中断写环形缓冲，主循环取用 |
 | led | 应用层 | app_led | 7 色循环状态机：启停标志 + tick 计数，每 1000ms 换一色，红→绿→蓝→黄→品红→青→白 |
 | beep | 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动，可随时启停 |
-| keyctrl | 主程序 | main_key | 只做模块初始化、扫描按键、调用两个 Process 函数和 1ms 节拍 |
+| usart | 应用层 | app_usart | 复位/上电上报 "reset"；把电脑发来的数据原样回显 |
+| keyctrl | 主程序 | main_key | 只做模块初始化、扫描按键、调用各 Process 函数和 1ms 节拍 |
+
+串口设计（野火多功能调试助手）：USART1 挂在 PA9(TX)/PA10(RX)，**波特率 115200**、8 数据位、1 停止位、无校验。
+程序每次上电/按 RESET 键复位后，初始化完立即向电脑发送 `reset\r\n`；
+之后电脑在调试助手里发什么，板子就原样回显什么，收发双向通道可同时验证。
+接收用 USART1 中断（`USART1_IRQn`）+ 环形缓冲，FWLB 组已加入 `stm32f10x_usart.c`。
 
 Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / USER / BSP 五个文件组：
-- **USER 组**：三个模块的应用层与主程序——main_key.c、bsp_key.c/.h、app_led.c/.h、app_beep.c/.h。
-- **BSP 组**：三个模块的底层驱动——bsp_delay.c/.h、bsp_rgbled.c/.h、bsp_buzzer.c/.h。
+- **USER 组**：各模块的应用层与主程序——main_key.c、bsp_key.c/.h、app_led.c/.h、app_beep.c/.h、app_usart.c/.h。
+- **BSP 组**：各模块的底层驱动——bsp_delay.c/.h、bsp_rgbled.c/.h、bsp_buzzer.c/.h、bsp_usart.c/.h。
   底层驱动必须留在工程里参与编译（应用层调用了它们的函数），因此单独归到 BSP 组，不混在 USER 里。
-磁盘上仍严格按 `User/keyctrl`、`User/led`、`User/beep` 三个目录模块化存放，与 Keil 分组是两种组织维度。
+磁盘上仍严格按 `User/keyctrl`、`User/led`、`User/beep`、`User/usart` 四个目录模块化存放，与 Keil 分组是两种组织维度。
 编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`，
 跨模块头文件（如 main_key.c 引用 app_led.h）可直接按文件名包含。
 
@@ -93,6 +104,11 @@ Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / USER / 
 - 按 K1(PA0)：LED 启动七色循环（立刻亮红灯）；再按一次熄灭。
 - 按 K2(PC13)：蜂鸣器播放 SOS；再按一次停止。
 - 两者互不影响，可同时工作。
+
+串口功能（野火多功能调试助手）：
+- 串口参数：COM 口按设备管理器实际号（本机 COM4），**115200**、8 数据位、1 停止位、无校验、无流控。
+- 每次上电/按板子 RESET 键复位后，调试助手接收区会收到一行 `reset`，表示程序已启动。
+- 在发送区输入任意字符并发送，板子会原样回显，据此验证收发双向通道。
 
 ## 编译与下载
 

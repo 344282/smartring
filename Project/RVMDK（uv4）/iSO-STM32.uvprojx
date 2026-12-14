@@ -369,7 +369,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_HD, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep</IncludePath>
+              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -472,6 +472,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\Libraries\FWlib\src\stm32f10x_exti.c</FilePath>
             </File>
+            <File>
+              <FileName>stm32f10x_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Libraries\FWlib\src\stm32f10x_usart.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -512,6 +517,16 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\beep\app_beep.h</FilePath>
             </File>
+            <File>
+              <FileName>app_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\usart\app_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_usart.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\usart\app_usart.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -526,6 +541,16 @@
               <FileName>bsp_delay.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\..\User\keyctrl\bsp_delay.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\usart\bsp_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_usart.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\usart\bsp_usart.h</FilePath>
             </File>
             <File>
               <FileName>bsp_rgbled.c</FileName>
