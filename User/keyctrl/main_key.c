@@ -7,6 +7,9 @@
   *          - 按 K1(PA0)：LED 启动/停止 7 色循环（再按一次停止）。
   *          - 按 K2(PC13)：蜂鸣器启动/停止 SOS（再按一次停止）。
   *          - 两者互不影响，可同时工作。
+  * @note    按键触发：K1/K2 由 EXTI 外部中断触发、NVIC 管理；
+  *          中断服务函数在 bsp_key.c 中只置事件标志，
+  *          主循环 KEY_Scan() 读取事件并做软件消抖，不使用任何定时器。
   * @note    模块化分层：
   *          底层驱动 bsp_delay / bsp_key / bsp_rgbled / bsp_buzzer
   *          应用层   app_led / app_beep
@@ -30,16 +33,17 @@ int main(void)
     uint8_t key;
 
     /* 第 1 步：各模块初始化（各管各的硬件） */
-    KEY_GPIO_Config();
+    KEY_GPIO_Config();        /* 按键 GPIO + 空闲电平采样 */
+    KEY_EXTI_NVIC_Config();   /* EXTI 双边沿中断 + NVIC 使能 */
     RGBLED_GPIO_Config();
     BUZZER_GPIO_Config();
     APP_LED_Init();
     APP_BEEP_Init();
 
-    /* 第 2 步：主循环 —— 扫描按键 + 1ms 节拍推进 */
+    /* 第 2 步：主循环 —— 读取中断事件 + 1ms 节拍推进 */
     while (1)
     {
-        /* 2.1 扫描按键：K1 翻转 LED，K2 翻转蜂鸣器 */
+        /* 2.1 读取按键中断事件：K1 翻转 LED，K2 翻转蜂鸣器 */
         key = KEY_Scan();
         if (key == KEY1_DOWN)
         {

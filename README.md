@@ -32,7 +32,7 @@ Demo_Code/
 ├── User/                         用户代码（按模块分目录，见下方说明）
 │   ├── keyctrl/                  【按键控制模块】按键检测与主程序调度
 │   │   ├── main_key.c            主程序：初始化 + 按键扫描 + 状态机调度
-│   │   ├── bsp_key.c/.h          按键驱动：PA0/PC13 初始化、自动极性识别、20ms 消抖
+│   │   ├── bsp_key.c/.h          按键驱动：PA0/PC13 + EXTI/NVIC 中断、自动极性识别、20ms 消抖
 │   │   └── bsp_delay.c/.h        纯软件毫秒延时（无定时器），供按键消抖与主循环节拍使用
 │   ├── led/                      【LED 模块】RGB LED 所有底层与应用代码
 │   │   ├── bsp_rgbled.c/.h       RGB LED 底层驱动：PB0/PB1/PB5、7 色设置、熄灭
@@ -58,12 +58,18 @@ Demo_Code/
 - `User/led/`：RGB LED 底层驱动 + LED 应用状态机
 - `User/beep/`：蜂鸣器底层驱动 + 蜂鸣器应用状态机
 
-**不使用任何定时器**（含 SysTick），全部时序由主循环的软件 1ms 节拍驱动。
+**不使用任何定时器**（含 SysTick）；按键由 **EXTI 外部中断 + NVIC** 触发，
+LED/SOS 时序由主循环的软件 1ms 节拍驱动。
+
+按键中断设计（内聚在 `bsp_key.c`）：K1=PA0→EXTI0→`EXTI0_IRQn`，K2=PC13→EXTI13→`EXTI15_10_IRQn`，
+双边沿触发以兼容自动极性识别；中断服务函数只置事件标志并清挂起位，
+主循环 `KEY_Scan()` 读标志后做 20ms 软件消抖 + 电平复核，长按只触发一次。
+FWLB 组已加入 `stm32f10x_exti.c` 提供 EXTI 库支持。
 
 | 目录 | 层级 | 文件 | 作用 |
 |------|------|------|------|
 | keyctrl | 底层 | bsp_delay | volatile 空循环实现 ms 延时，供按键消抖与主循环节拍使用 |
-| keyctrl | 底层 | bsp_key | 按键 GPIO 初始化；上电采样空闲电平自动适配高/低有效；电平变化沿触发 + 20ms 软件消抖；长按只触发一次 |
+| keyctrl | 底层 | bsp_key | 按键 GPIO + EXTI/NVIC 中断初始化；上电采样空闲电平自动适配高/低有效；中断置事件标志，主循环 20ms 软件消抖 + 电平复核；长按只触发一次 |
 | led | 底层 | bsp_rgbled | PB0/PB1/PB5 推挽输出；共阳极低电平点亮；7 色枚举与设置 |
 | beep | 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
 | led | 应用层 | app_led | 7 色循环状态机：启停标志 + tick 计数，每 1000ms 换一色，红→绿→蓝→黄→品红→青→白 |
