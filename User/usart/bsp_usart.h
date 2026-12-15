@@ -29,9 +29,9 @@
 #define USART_RX_BUF_SIZE      128
 
 /*==================== 对外函数声明 ====================*/
-void    USART1_Config(void);                    /* 初始化 PA9/PA10 + USART1 + NVIC */
-void    USART1_SendByte(uint8_t byte);          /* 发送一个字节 */
-void    USART1_SendString(const char *str);     /* 发送字符串 */
-uint8_t USART1_GetRxByte(uint8_t *pByte);       /* 取一个接收到的字节：1=有数据 0=空 */
+void USART1_Config(void);                   /* 初始化 PA9/PA10 + USART1 + NVIC */
+void USART1_SendByte(char byte);            /* 发送一个字符 */
+void USART1_SendString(const char *str);    /* 发送字符串 */
+char USART1_GetRxByte(char *pByte);         /* 取一个接收到的字符：1=有数据 0=空 */
 
 #endif /* __BSP_USART_H */

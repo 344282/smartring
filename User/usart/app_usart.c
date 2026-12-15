@@ -32,7 +32,7 @@ void APP_USART_Init(void)
  */
 void APP_USART_Process(void)
 {
-    uint8_t data;
+    char data;
 
     while (USART1_GetRxByte(&data))
     {

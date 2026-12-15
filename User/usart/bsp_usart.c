@@ -11,7 +11,7 @@
 #include "bsp_usart.h"
 
 /* 接收环形缓冲 */
-static volatile uint8_t  s_rxBuf[USART_RX_BUF_SIZE];
+static volatile char     s_rxBuf[USART_RX_BUF_SIZE];
 static volatile uint16_t s_rxHead = 0;   /* 写位置（中断里推进） */
 static volatile uint16_t s_rxTail = 0;   /* 读位置（主循环里推进） */
 
@@ -67,10 +67,10 @@ void USART1_Config(void)
 /**
  * @brief  发送一个字节（等待发送寄存器空）
  */
-void USART1_SendByte(uint8_t byte)
+void USART1_SendByte(char byte)
 {
     while (USART_GetFlagStatus(USART1, USART_FLAG_TXE) == RESET);
-    USART_SendData(USART1, byte);
+    USART_SendData(USART1, (uint16_t)byte);
 }
 
 /**
@@ -80,7 +80,7 @@ void USART1_SendString(const char *str)
 {
     while (*str != '\0')
     {
-        USART1_SendByte((uint8_t)*str);
+        USART1_SendByte(*str);
         str++;
     }
 }
@@ -99,7 +99,7 @@ void USART1_IRQHandler(void)
         next = (s_rxHead + 1) % USART_RX_BUF_SIZE;
         if (next != s_rxTail)              /* 缓冲未满才写 */
         {
-            s_rxBuf[s_rxHead] = (uint8_t)USART_ReceiveData(USART1);
+            s_rxBuf[s_rxHead] = (char)USART_ReceiveData(USART1);
             s_rxHead = next;
         }
         else
@@ -114,7 +114,7 @@ void USART1_IRQHandler(void)
  * @param  pByte  指向存放结果的变量
  * @retval 1=取到数据，0=缓冲为空
  */
-uint8_t USART1_GetRxByte(uint8_t *pByte)
+char USART1_GetRxByte(char *pByte)
 {
     if (s_rxTail != s_rxHead)
     {
