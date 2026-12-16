@@ -480,7 +480,7 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>FreeRTOS-Kernel</GroupName>
+          <GroupName>FreeRTOS</GroupName>
           <Files>
             <File>
               <FileName>croutine.c</FileName>
@@ -517,11 +517,7 @@
               <FileType>1</FileType>
               <FilePath>..\..\FreeRTOS\timers.c</FilePath>
             </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>FreeRTOS-Port</GroupName>
-          <Files>
+          
             <File>
               <FileName>port.c</FileName>
               <FileType>1</FileType>
@@ -537,9 +533,70 @@
               <FileType>1</FileType>
               <FilePath>..\..\FreeRTOS\portable\MemMang\heap_4.c</FilePath>
             </File>
-          </Files>
+          
+            <File>
+              <FileName>rtos_common.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\rtos_common.c</FilePath>
+            </File>
+            <File>
+              <FileName>rtos_common.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\rtos_common.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_led.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_led.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_led.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_led.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_beep.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_beep.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_beep.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_beep.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_key.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_key.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_key.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_usart.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_usart.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_dht11.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_dht11.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_dht11.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\freertos\tasks\task_dht11.h</FilePath>
+            </File>
+                    </Files>
         </Group>
-        <Group>
+<Group>
           <GroupName>BSP</GroupName>
           <Files>
             <File>
@@ -604,72 +661,7 @@
             </File>
           </Files>
         </Group>
-        <Group>
-          <GroupName>FreeRTOS-Tasks</GroupName>
-          <Files>
-            <File>
-              <FileName>rtos_common.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\rtos_common.c</FilePath>
-            </File>
-            <File>
-              <FileName>rtos_common.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\rtos_common.h</FilePath>
-            </File>
-            <File>
-              <FileName>task_led.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_led.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_led.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_led.h</FilePath>
-            </File>
-            <File>
-              <FileName>task_beep.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_beep.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_beep.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_beep.h</FilePath>
-            </File>
-            <File>
-              <FileName>task_key.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_key.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_key.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_key.h</FilePath>
-            </File>
-            <File>
-              <FileName>task_usart.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_usart.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_usart.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_usart.h</FilePath>
-            </File>
-            <File>
-              <FileName>task_dht11.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_dht11.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_dht11.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\..\User\freertos\tasks\task_dht11.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
+<Group>
           <GroupName>USER</GroupName>
           <Files>
             <File>

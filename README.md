@@ -166,7 +166,7 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 
 工程 `Project/RVMDK（uv4）/FreeRTOS.uvprojx` 是 RTOS 管理版本，输出 `Output/Hex_FreeRTOS.hex`。
 用 FreeRTOS V10.5.1 内核（源码在 `FreeRTOS/`，port 为 `portable/RVDS/ARM_CM3`，堆管理 `heap_4.c`）。
-**主工程 `iSO-STM32.uvprojx` 已切换为 FreeRTOS 版本**（左侧组：STARTUP / CMSIS / FWLB / FreeRTOS-Kernel / FreeRTOS-Port / BSP / FreeRTOS-Tasks / USER），
+**主工程 `iSO-STM32.uvprojx` 已切换为 FreeRTOS 版本**（左侧组：STARTUP / CMSIS / FWLB / FreeRTOS / BSP / USER；内核、移植层和全部任务已融合在同一个 `FreeRTOS` 组下），
 编译输出 `Output/Hex_ZH.hex`，mcuisp 指向它，可直接下载。
 独立的 `FreeRTOS.uvprojx` 内容相同，输出 `Hex_FreeRTOS.hex`。
 
