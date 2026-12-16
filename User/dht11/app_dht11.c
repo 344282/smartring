@@ -21,6 +21,7 @@ static void APP_DHT11_SendNum(uint8_t value)
 void APP_DHT11_Init(void)
 {
     DHT11_Init();
+    USART1_SendString("DHT11 Ready\r\n");
 }
 
 void APP_DHT11_Process(void)
