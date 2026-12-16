@@ -3,6 +3,12 @@
 #define DHT11_TIMEOUT_US  (100UL)
 #define DHT11_CYCLES_US   (SystemCoreClock / 1000000UL)
 
+#define DWT_CONTROL       (*(volatile uint32_t *)0xE0001000UL)
+#define DWT_CYCCNT        (*(volatile uint32_t *)0xE0001004UL)
+#define DWT_DEMCR         (*(volatile uint32_t *)0xE000EDFCUL)
+#define DWT_CYCCNTENA     (1UL << 0)
+#define DWT_TRCENA        (1UL << 24)
+
 static void DHT11_ModeOut(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -21,15 +27,14 @@ static void DHT11_ModeIn(void)
     GPIO_SetBits(DHT11_GPIO_PORT, DHT11_GPIO_PIN);
 }
 
+static uint32_t DHT11_GetCycles(void)
+{
+    return DWT_CYCCNT;
+}
+
 static uint32_t DHT11_ElapsedCycles(uint32_t start)
 {
-    uint32_t now = SysTick->VAL;
-    uint32_t elapsed = start - now;
-    if (now > start)
-    {
-        elapsed += SysTick->LOAD + 1;
-    }
-    return elapsed;
+    return DHT11_GetCycles() - start;
 }
 
 static void DHT11_Delay_us(uint32_t us)
@@ -67,6 +72,9 @@ static uint8_t DHT11_WaitFor(uint8_t level, uint32_t timeoutUs)
 void DHT11_Init(void)
 {
     RCC_APB2PeriphClockCmd(DHT11_GPIO_CLK, ENABLE);
+    DWT_DEMCR |= DWT_TRCENA;
+    DWT_CYCCNT = 0;
+    DWT_CONTROL |= DWT_CYCCNTENA;
     DHT11_ModeIn();
 }
 

@@ -160,7 +160,7 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 - 一直收到 `DHT11 Error`：先查 VCC/GND/DATA 是否接反、上拉电阻是否焊接、PE6 是否被其它外设占用。
 - 读数跳动或校验失败：缩短杜邦线、DATA 远离 PWM/蜂鸣器走线，必要时在 DATA 与 GND 间并 100nF 滤波电容。
 - 温湿度小数位固定显示整数：DHT11 分辨率本身为 1℃，小数字节通常为 0，代码只取整数字节。
-- 微秒时序基于 SysTick->VAL 计算（SysTick 已配置为 1ms），不依赖软件空循环，72MHz 下不受编译优化影响。
+- 微秒时序基于 Cortex-M3 的 DWT->CYCCNT 32 位周期计数器（DHT11_Init 中使能 TRCENA/CYCCNTENA），不依赖 SysTick，避免与 FreeRTOS 的 1ms tick 重载边界冲突导致延时死循环；72MHz 下不受编译优化影响。
 
 ## FreeRTOS 版本（新增）
 
@@ -185,7 +185,7 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 
 任务间通过事件组 `g_events` 同步；串口由互斥锁 `g_uartMutex` 保护，避免多任务同时发送时字符交错。
 SysTick 由 FreeRTOS 内核接管（1ms tick），裸机的 `bsp_systick.c` 不参与本工程编译；
-`bsp_dht11.c` 已改为直接用 `SysTick->VAL` 做微秒延时，不再依赖 `bsp_systick.c`。
+`bsp_dht11.c` 的微秒延时用 `DWT->CYCCNT` 硬件周期计数器，不再依赖 `bsp_systick.c` 或 SysTick（避免与 RTOS tick 冲突）；`Task_DHT11` 读取时进入临界区保护单总线时序，启动打印 `DHT11 Task Start`，失败打印 `DHT11 Error:N`（N 为失败步骤码）。
 
 启动后串口先收到 `reset` 和 `FreeRTOS Ready`，之后每 2s 上报温湿度；
 K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
