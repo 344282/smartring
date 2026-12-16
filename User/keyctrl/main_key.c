@@ -28,6 +28,7 @@
 #include "app_led.h"
 #include "app_beep.h"
 #include "app_usart.h"
+#include "app_dht11.h"
 
 /**
   * @brief  主函数
@@ -45,6 +46,7 @@ int main(void)
     APP_LED_Init();
     APP_BEEP_Init();
     APP_USART_Init();         /* 串口初始化 + 上报 "reset" */
+    APP_DHT11_Init();         /* DHT11 初始化：PE6 */
 
     /* 第 2 步：主循环 —— 读取中断事件 + 节拍推进 */
     while (1)
@@ -64,6 +66,7 @@ int main(void)
         APP_LED_Process();
         APP_BEEP_Process();
         APP_USART_Process();   /* 串口命令 1/2/3/4 */
+        APP_DHT11_Process();   /* 每 2s 读取温湿度并经串口发送 */
 
         /* 2.3 1ms 节拍：用 SysTick 精准延时，统一时基 */
         SysTick_Delay_ms(1);

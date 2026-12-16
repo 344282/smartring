@@ -369,7 +369,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_HD, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick</IncludePath>
+              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -527,6 +527,16 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\usart\app_usart.h</FilePath>
             </File>
+            <File>
+              <FileName>app_dht11.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\dht11\app_dht11.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_dht11.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\dht11\app_dht11.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -581,6 +591,16 @@
               <FileName>bsp_buzzer.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\..\User\beep\bsp_buzzer.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_dht11.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\dht11\bsp_dht11.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_dht11.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\dht11\bsp_dht11.h</FilePath>
             </File>
           </Files>
         </Group>

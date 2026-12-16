@@ -10,6 +10,7 @@
 | RGB LED（共阳极） | PB1=红, PB0=绿, PB5=蓝 | 低电平亮 | 分别串 100Ω/330Ω/470Ω |
 | 按键 KEY1 | PA0 | 高电平有效 | 经 4.7K 下拉到 GND，按键接 3V3 |
 | 按键 KEY2 | PC13 | 高电平有效 | 同上 |
+| DHT11 数据 | PE6 | 单总线双向 | 供电 3.3V，数据需 4.7K 上拉到 3.3V |
 
 按键与蜂鸣器、LED 三者极性不同，修改代码时请注意：蜂鸣器高电平响，LED 低电平亮，按键按下为高电平。
 
@@ -47,6 +48,9 @@ Demo_Code/
 │   │   └── app_usart.c/.h        串口应用层：复位上报 "reset" + 命令 1/2/3/4 控制 LED/蜂鸣器
 │   ├── systick/                  【精准时基模块】SysTick 定时器 1ms 精准计时
 │   │   └── bsp_systick.c/.h      SysTick 初始化、毫秒计数、精准延时（LED 500ms 换色时基）
+│   ├── dht11/                    【温湿度模块】DHT11 单总线驱动与串口上报
+│   │   ├── bsp_dht11.c/.h        PE6 单总线时序、40bit 读取、校验和验证
+│   │   └── app_dht11.c/.h        每 2s 读取一次，温度/湿度经 USART1 发送到串口助手
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -64,6 +68,7 @@ Demo_Code/
 - `User/beep/`：蜂鸣器底层驱动 + 蜂鸣器应用状态机
 - `User/usart/`：USART1 串口底层驱动 + 串口应用层
 - `User/systick/`：SysTick 定时器精准时基（**本版起启用定时器**）
+- `User/dht11/`：DHT11 单总线驱动 + 温湿度串口上报应用
 
 按键由 **EXTI 外部中断 + NVIC** 触发；**时序由 SysTick 硬件定时器精准驱动**：
 72MHz / 72000 = 1ms 中断，`SysTick_GetTick()` 提供毫秒时间戳，
@@ -82,9 +87,11 @@ FWLB 组已加入 `stm32f10x_exti.c` 提供 EXTI 库支持。
 | beep | 底层 | bsp_buzzer | PA8 推挽输出控制有源蜂鸣器 |
 | usart | 底层 | bsp_usart | PA9/PA10 USART1，115200-8-N-1；RX 中断写环形缓冲，主循环取用 |
 | systick | 底层 | bsp_systick | SysTick 定时器 1ms 精准中断；毫秒计数 + 精准延时，供 LED/蜂鸣器计时 |
+| dht11 | 底层 | bsp_dht11 | PE6 单总线：20ms 起始信号、响应检测、40bit 位读取、校验和验证 |
 | led | 应用层 | app_led | 7 色循环状态机：每 **500ms**（SysTick）换一色，红→绿→蓝→黄→品红→青→白；启停由串口 1/2 或 K1 控制 |
 | beep | 应用层 | app_beep | SOS 状态机：三短·三长·三短，步骤表驱动（含 500ms 间隔），SysTick 精准计时；启停由串口 3/4 或 K2 控制 |
 | usart | 应用层 | app_usart | 复位上报 "reset"；命令 1=灯亮循环 / 2=灯灭 / 3=蜂鸣器响 / 4=蜂鸣器停；非命令字符只回显 |
+| dht11 | 应用层 | app_dht11 | 每 2s 调用一次 DHT11_Read()，成功后经 USART1 发送 `DHT11 Temp:xxC Humi:xx%` |
 | keyctrl | 主程序 | main_key | 模块初始化、扫描按键、调用各 Process 函数、SysTick 1ms 节拍 |
 
 串口设计（野火多功能调试助手）：USART1 挂在 PA9(TX)/PA10(RX)，**波特率 115200**、8 数据位、1 停止位、无校验。
@@ -101,12 +108,18 @@ FWLB 组已加入 `stm32f10x_exti.c` 提供 EXTI 库支持。
 非命令字符（如 `123456` 取最后字符 `6`）只回显、不动作。接收用 USART1 中断（`USART1_IRQn`）+ 环形缓冲，
 FWLB 组已加入 `stm32f10x_usart.c`。K1/K2 按键仍可独立翻转 LED/蜂鸣器。
 
+DHT11 每 2s 读取一次，成功时串口输出：
+```
+DHT11 Temp:25C Humi:50%
+```
+校验失败或传感器无响应时输出 `DHT11 Error`。读取过程会阻塞约 25ms，不影响 LED/蜂鸣器的秒级状态机。
+
 Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / USER / BSP 五个文件组：
-- **USER 组**：各模块的应用层与主程序——main_key.c、bsp_key.c/.h、app_led.c/.h、app_beep.c/.h、app_usart.c/.h。
-- **BSP 组**：各模块的底层驱动——bsp_delay.c/.h、bsp_rgbled.c/.h、bsp_buzzer.c/.h、bsp_usart.c/.h。
+- **USER 组**：各模块的应用层与主程序——main_key.c、bsp_key.c/.h、app_led.c/.h、app_beep.c/.h、app_usart.c/.h、app_dht11.c/.h。
+- **BSP 组**：各模块的底层驱动——bsp_delay.c/.h、bsp_rgbled.c/.h、bsp_buzzer.c/.h、bsp_usart.c/.h、bsp_systick.c/.h、bsp_dht11.c/.h。
   底层驱动必须留在工程里参与编译（应用层调用了它们的函数），因此单独归到 BSP 组，不混在 USER 里。
-磁盘上按 `User/keyctrl`、`User/led`、`User/beep`、`User/usart`、`User/systick` 五个目录模块化存放，与 Keil 分组是两种组织维度。
-编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`，
+磁盘上按 `User/keyctrl`、`User/led`、`User/beep`、`User/usart`、`User/systick`、`User/dht11` 六个目录模块化存放，与 Keil 分组是两种组织维度。
+编译器 IncludePath 已包含 `..\..\User\keyctrl`、`..\..\User\led`、`..\..\User\beep`、`..\..\User\dht11`，
 跨模块头文件（如 main_key.c 引用 app_led.h）可直接按文件名包含。
 
 两个应用状态机相互独立，可同时运行；按 K1 只影响 LED，按 K2 只影响蜂鸣器。
@@ -125,6 +138,28 @@ Keil 主工程 `iSO-STM32.uvprojx` 左侧分为 STARTUP / CMSIS / FWLB / USER / 
 - 在发送区输入命令并发送（收到一串只取最后一个字符）：
   `1` 灯亮（七色循环，每色精准 500ms，一直亮）、`2` 灯灭、`3` 蜂鸣器响（一直响）、`4` 蜂鸣器停；
   板子会回发该字符确认。输入非命令字符（如 `123456` 取 `6`）只回显、不动作。
+- DHT11：PE6 单总线，3.3V 供电，每 2s 通过串口上报一次温度/湿度，带校验。
+
+## DHT11 接线与调试要点
+
+接线（DHT11 模块按常见 3 脚/4 脚模块）：
+
+| DHT11 | 指南者开发板 |
+|-------|--------------|
+| VCC | 3.3V |
+| GND | GND |
+| DATA | PE6 |
+| NC（4 脚模块） | 悬空 |
+
+DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板载；若用裸传感器需外接）。
+驱动代码在起始信号后把 PE6 切为内部上拉输入读取，内部上拉仅作辅助，不能替代外部 4.7K 上拉。
+
+调试要点：
+- 串口助手设置 115200-8-N-1，复位后先收到 `reset`，最多 2s 后收到温湿度行。
+- 一直收到 `DHT11 Error`：先查 VCC/GND/DATA 是否接反、上拉电阻是否焊接、PE6 是否被其它外设占用。
+- 读数跳动或校验失败：缩短杜邦线、DATA 远离 PWM/蜂鸣器走线，必要时在 DATA 与 GND 间并 100nF 滤波电容。
+- 温湿度小数位固定显示整数：DHT11 分辨率本身为 1℃，小数字节通常为 0，代码只取整数字节。
+- 微秒时序基于 SysTick->VAL 计算（SysTick 已配置为 1ms），不依赖软件空循环，72MHz 下不受编译优化影响。
 
 ## 编译与下载
 
