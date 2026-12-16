@@ -39,7 +39,7 @@ static uint32_t DHT11_ElapsedCycles(uint32_t start)
 
 static void DHT11_Delay_us(uint32_t us)
 {
-    uint32_t start = SysTick->VAL;
+    uint32_t start = DHT11_GetCycles();
     uint32_t ticks = us * DHT11_CYCLES_US;
     while (DHT11_ElapsedCycles(start) < ticks)
     {
@@ -56,7 +56,7 @@ static void DHT11_Delay_ms(uint32_t ms)
 
 static uint8_t DHT11_WaitFor(uint8_t level, uint32_t timeoutUs)
 {
-    uint32_t start = SysTick->VAL;
+    uint32_t start = DHT11_GetCycles();
     uint32_t limit = timeoutUs * DHT11_CYCLES_US;
 
     while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) != level)
