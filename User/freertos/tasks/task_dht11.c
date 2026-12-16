@@ -10,12 +10,18 @@ void Task_DHT11(void *pvParameters)
 {
     uint8_t temp;
     uint8_t humi;
+    uint8_t ret;
 
     (void)pvParameters;
+    RTOS_UART_SendString("DHT11 Task Start\r\n");
 
     for (;;)
     {
-        if (DHT11_Read(&temp, &humi) == 0)
+        taskENTER_CRITICAL();
+        ret = DHT11_Read(&temp, &humi);
+        taskEXIT_CRITICAL();
+
+        if (ret == 0)
         {
             RTOS_UART_SendString("DHT11 Temp:");
             RTOS_UART_SendNum(temp);
@@ -25,7 +31,9 @@ void Task_DHT11(void *pvParameters)
         }
         else
         {
-            RTOS_UART_SendString("DHT11 Error\r\n");
+            RTOS_UART_SendString("DHT11 Error:");
+            RTOS_UART_SendNum(ret);
+            RTOS_UART_SendString("\r\n");
         }
         vTaskDelay(pdMS_TO_TICKS(DHT11_PERIOD_MS));
     }
