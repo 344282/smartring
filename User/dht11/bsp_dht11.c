@@ -1,5 +1,4 @@
 #include "bsp_dht11.h"
-#include "bsp_systick.h"
 
 #define DHT11_TIMEOUT_US  (100UL)
 #define DHT11_CYCLES_US   (SystemCoreClock / 1000000UL)
@@ -42,6 +41,14 @@ static void DHT11_Delay_us(uint32_t us)
     }
 }
 
+static void DHT11_Delay_ms(uint32_t ms)
+{
+    while (ms--)
+    {
+        DHT11_Delay_us(1000);
+    }
+}
+
 static uint8_t DHT11_WaitFor(uint8_t level, uint32_t timeoutUs)
 {
     uint32_t start = SysTick->VAL;
@@ -71,7 +78,7 @@ uint8_t DHT11_Read(uint8_t *temp, uint8_t *humi)
 
     DHT11_ModeOut();
     GPIO_ResetBits(DHT11_GPIO_PORT, DHT11_GPIO_PIN);
-    SysTick_Delay_ms(20);
+    DHT11_Delay_ms(20);
     DHT11_ModeIn();
     DHT11_Delay_us(30);
 

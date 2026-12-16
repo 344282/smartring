@@ -161,6 +161,31 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 - 温湿度小数位固定显示整数：DHT11 分辨率本身为 1℃，小数字节通常为 0，代码只取整数字节。
 - 微秒时序基于 SysTick->VAL 计算（SysTick 已配置为 1ms），不依赖软件空循环，72MHz 下不受编译优化影响。
 
+## FreeRTOS 版本（新增）
+
+工程 `Project/RVMDK（uv4）/FreeRTOS.uvprojx` 是 RTOS 管理版本，输出 `Output/Hex_FreeRTOS.hex`。
+用 FreeRTOS V10.5.1 内核（源码在 `FreeRTOS/`，port 为 `portable/RVDS/ARM_CM3`，堆管理 `heap_4.c`）。
+裸机工程 `iSO-STM32.uvprojx` 仍保留，两者互不覆盖。
+
+任务划分（源码在 `User/freertos/tasks/`）：
+
+| 任务 | 优先级 | 功能 |
+|------|--------|------|
+| Task_LED | 2 | 事件位 `EVT_LED_RUN` 置位时七色循环，每色 500ms |
+| Task_BEEP | 2 | 事件位 `EVT_BEEP_RUN` 置位时循环播放 SOS |
+| Task_KEY | 3 | 5ms 周期扫描 K1/K2，翻转对应事件位 |
+| Task_USART | 3 | 复位上报，命令 1/2/3/4 设置/清除事件位，回发字符 |
+| Task_DHT11 | 2 | 每 2s 读取温湿度，经串口互斥锁上报 |
+
+任务间通过事件组 `g_events` 同步；串口由互斥锁 `g_uartMutex` 保护，避免多任务同时发送时字符交错。
+SysTick 由 FreeRTOS 内核接管（1ms tick），裸机的 `bsp_systick.c` 不参与本工程编译；
+`bsp_dht11.c` 已改为直接用 `SysTick->VAL` 做微秒延时，不再依赖 `bsp_systick.c`。
+
+启动后串口先收到 `reset` 和 `FreeRTOS Ready`，之后每 2s 上报温湿度；
+K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
+
+编译：用 Keil 打开 `FreeRTOS.uvprojx`，F7 编译；下载时在 mcuisp 里选择 `Output/Hex_FreeRTOS.hex`。
+
 ## 编译与下载
 
 1. 用 Keil uVision5 打开 `Project/RVMDK（uv4）/iSO-STM32.uvprojx`（路径含中文全角括号，注意编码）。
