@@ -115,16 +115,34 @@ static void LCD_RefreshPage(void)
     LCD_DrawButtons();
 }
 
+static void LCD_SendU16(uint16_t value)
+{
+    char buf[5];
+    uint8_t i = 0;
+    uint8_t j;
+
+    if (value >= 10000) buf[i++] = (char)('0' + value / 10000);
+    if (value >= 1000)  buf[i++] = (char)('0' + (value / 1000) % 10);
+    if (value >= 100)   buf[i++] = (char)('0' + (value / 100) % 10);
+    if (value >= 10)    buf[i++] = (char)('0' + (value / 10) % 10);
+    buf[i++] = (char)('0' + value % 10);
+
+    for (j = 0; j < i; j++)
+    {
+        RTOS_UART_SendByte(buf[j]);
+    }
+}
+
 static void LCD_DebugTouch(uint16_t x, uint16_t y)
 {
-    RTOS_UART_SendString("TP raw:");
-    RTOS_UART_SendNum((uint8_t)(g_tpRawX >> 8));
-    RTOS_UART_SendNum((uint8_t)g_tpRawX);
-    RTOS_UART_SendNum((uint8_t)(g_tpRawY >> 8));
-    RTOS_UART_SendNum((uint8_t)g_tpRawY);
-    RTOS_UART_SendString(" map:");
-    RTOS_UART_SendNum((uint8_t)x);
-    RTOS_UART_SendNum((uint8_t)y);
+    RTOS_UART_SendString("TP rawX=");
+    LCD_SendU16(g_tpRawX);
+    RTOS_UART_SendString(" rawY=");
+    LCD_SendU16(g_tpRawY);
+    RTOS_UART_SendString(" mapX=");
+    LCD_SendU16(x);
+    RTOS_UART_SendString(" mapY=");
+    LCD_SendU16(y);
     RTOS_UART_SendString("\r\n");
 }
 
