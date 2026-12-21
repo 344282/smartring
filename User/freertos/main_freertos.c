@@ -38,7 +38,7 @@ int main(void)
     g_uartMutex = xSemaphoreCreateMutex();
 
     USART1_SendString("reset\r\n");
-    USART1_SendString("FreeRTOS Ready\r\n");
+    USART1_SendString("FreeRTOS Ready TP-v4\r\n");
 
     xTaskCreate(Task_LED,   "LED",   STACK_SIZE, NULL, TASK_LED_PRIO,  NULL);
     xTaskCreate(Task_BEEP,  "BEEP",  STACK_SIZE, NULL, TASK_BEEP_PRIO, NULL);

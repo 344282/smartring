@@ -12,10 +12,10 @@
 #define TP_Y_MIN         300
 #define TP_Y_MAX         3900
 
-/* 触摸方向与屏幕显示的对应（MV=1需交换XY，MX=1需镜像X） */
-#define TP_SWAP_XY       1
-#define TP_MIRROR_X      0
-#define TP_MIRROR_Y      1
+/* 触摸方向：实测标定（rawX=屏幕水平、rawY=屏幕垂直，不交换XY） */
+#define TP_SWAP_XY       0
+#define TP_MIRROR_X      1
+#define TP_MIRROR_Y      0
 
 extern uint16_t g_tpRawX;
 extern uint16_t g_tpRawY;

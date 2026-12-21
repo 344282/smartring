@@ -158,7 +158,6 @@ uint8_t XPT2046_Read(uint16_t *x, uint16_t *y)
 {
     uint16_t rx;
     uint16_t ry;
-    uint16_t tmp;
 
     if (!XPT2046_Touched())
     {
@@ -168,9 +167,11 @@ uint8_t XPT2046_Read(uint16_t *x, uint16_t *y)
     XPT2046_ReadRaw(&rx, &ry);
 
 #if TP_SWAP_XY
-    tmp = rx;
-    rx = ry;
-    ry = tmp;
+    {
+        uint16_t tmp = rx;
+        rx = ry;
+        ry = tmp;
+    }
 #endif
 #if TP_MIRROR_X
     rx = 4095 - rx;
