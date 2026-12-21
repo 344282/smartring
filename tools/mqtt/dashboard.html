@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能手环 · MQTT 实时看板</title>
+<style>
+  :root{
+    --bg:#0e1420; --panel:#172033; --panel2:#1d2940; --line:#2b3b58;
+    --fg:#e8eef8; --muted:#8ea0bd; --cyan:#38d6d0; --orange:#ffb454;
+    --green:#4ade80; --red:#ff6b6b; --blue:#5aa9ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:16px}
+  .wrap{max-width:1000px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;
+         flex-wrap:wrap;padding:14px 18px;background:var(--panel);
+         border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+  h1{font-size:17px;font-weight:500;margin:0}
+  .sub{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
+  .status{display:flex;align-items:center;gap:14px;font-size:13px;white-space:nowrap;flex-wrap:wrap}
+  .st{display:flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--red)}
+  .dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.warn{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+       background:var(--panel);border:1px solid var(--line);border-radius:12px;
+       padding:12px 14px;margin-bottom:14px;font-size:13px}
+  input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+        padding:7px 10px;border-radius:8px;font-size:13px;min-width:0;flex:1}
+  button{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+         padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+  button:hover{border-color:var(--cyan)}
+  button.primary{background:var(--cyan);color:#06222a;border-color:var(--cyan);font-weight:500}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .label{font-size:12px;color:var(--muted);letter-spacing:1px}
+  .value{font-size:40px;font-weight:500;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+  .unit{font-size:14px;color:var(--muted)}
+  .c-temp .value{color:var(--orange)} .c-humi .value{color:var(--cyan)}
+  .c-step .value{color:var(--green)}
+  .track{height:6px;background:var(--panel2);border-radius:4px;margin-top:12px;overflow:hidden}
+  .fill{height:100%;width:0%;border-radius:4px;transition:width .4s}
+  .c-temp .fill{background:var(--orange)} .c-humi .fill{background:var(--cyan)}
+  .c-step .fill{background:var(--green)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  h2{font-size:13px;font-weight:500;margin:0 0 12px;color:var(--muted)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns button{padding:12px 8px}
+  .cmd-led-on{border-color:var(--orange)} .cmd-beep-on{border-color:var(--red)}
+  .flags{display:flex;gap:16px;margin-top:12px;font-size:13px;flex-wrap:wrap}
+  .flag{display:flex;align-items:center;gap:7px}
+  .flag i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
+  .flag i.on{background:var(--green);box-shadow:0 0 7px var(--green)}
+  .log{height:170px;overflow:auto;font-family:Consolas,monospace;font-size:12px;
+       line-height:1.7;background:var(--panel2);border-radius:8px;padding:10px}
+  .log div{border-bottom:1px solid rgba(255,255,255,.03);word-break:break-all}
+  .t{color:var(--muted)} .up{color:var(--cyan)} .ack{color:var(--orange)}
+  .sys{color:var(--green)} .err{color:var(--red)}
+  canvas{width:100%;height:130px;display:block}
+  @media (max-width:680px){
+    body{padding:10px}
+    .cards{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr}
+    .value{font-size:34px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>智能手环 · MQTT 实时看板</h1>
+      <div class="sub" id="subline">公网 Broker：broker.emqx.io · smartband/bracelet01</div>
+    </div>
+    <div class="status">
+      <div class="st"><span class="dot" id="dot"></span><span id="statusText">Broker 未连接</span></div>
+      <div class="st"><span class="dot" id="devDot"></span><span id="devText">设备离线（板子未接入）</span></div>
+    </div>
+  </header>
+
+  <div class="bar">
+    <span style="font-size:12px;color:var(--muted)">WebSocket</span>
+    <input id="url" value="wss://broker.emqx.io:8084/mqtt" style="min-width:190px">
+    <span style="font-size:12px;color:var(--muted)">设备 ID</span>
+    <input id="dev" value="bracelet01" style="max-width:120px">
+    <button class="primary" id="btnConn">连接</button>
+    <button id="btnDisc">断开</button>
+  </div>
+
+  <div class="cards">
+    <div class="card c-temp">
+      <div class="label">温度 TEMP</div>
+      <div class="value"><span id="temp">--</span><span class="unit"> ℃</span></div>
+      <div class="track"><div class="fill" id="tempBar"></div></div>
+    </div>
+    <div class="card c-humi">
+      <div class="label">湿度 HUMI</div>
+      <div class="value"><span id="humi">--</span><span class="unit"> %</span></div>
+      <div class="track"><div class="fill" id="humiBar"></div></div>
+    </div>
+    <div class="card c-step">
+      <div class="label">步数 STEPS</div>
+      <div class="value" id="steps">--</div>
+      <div class="track"><div class="fill" id="stepBar"></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="box">
+      <h2>下发控制命令（主题 .../cmd）</h2>
+      <div class="btns">
+        <button class="cmd-led-on"  onclick="sendCmd('1')">1 · LED 循环开</button>
+        <button onclick="sendCmd('2')">2 · LED 灭</button>
+        <button class="cmd-beep-on" onclick="sendCmd('3')">3 · 蜂鸣器开</button>
+        <button onclick="sendCmd('4')">4 · 蜂鸣器停</button>
+      </div>
+      <div class="flags">
+        <div class="flag"><i id="ledFlag"></i>LED</div>
+        <div class="flag"><i id="beepFlag"></i>蜂鸣器</div>
+        <div class="flag" style="color:var(--muted)" id="lastAck">等待命令回显…</div>
+      </div>
+    </div>
+    <div class="box">
+      <h2>温度 / 湿度趋势</h2>
+      <canvas id="chart" width="460" height="130"></canvas>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>实时消息日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+/* 最小 MQTT 3.1.1 over WebSocket 客户端（零依赖，仅 QoS0） */
+let ws=null, connected=false, pingTimer=null, pktId=1, hasData=false;
+let histT=[], histH=[];
+let lastDataAt=0, deviceOnline=false, deviceTimer=null;
+const DATA_TIMEOUT=8000;   /* 超过 8 秒无新数据即视为设备离线 */
+let activeTopics=null;
+
+function calcTopics(){
+  const d=document.getElementById('dev').value.trim()||'bracelet01';
+  return {data:`smartband/${d}/data`,cmd:`smartband/${d}/cmd`,
+          status:`smartband/${d}/status`,ack:`smartband/${d}/ack`};
+}
+function encLen(n){const b=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;b.push(d);}while(n>0);return b;}
+function encStr(s){const u=new TextEncoder().encode(s);return [u.length>>8,u.length&255,...u];}
+function pkt(type,body){return new Uint8Array([type,...encLen(body.length),...body]);}
+function log(s,cls){const e=document.getElementById('log');const d=document.createElement('div');
+  const t=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  d.innerHTML=`<span class="t">${t}</span> <span class="${cls||''}">${s}</span>`;
+  e.appendChild(d); if(e.children.length>200)e.removeChild(e.firstChild); e.scrollTop=e.scrollHeight;}
+function setStatus(on,txt){document.getElementById('dot').className='dot'+(on?' on':'');
+  document.getElementById('statusText').textContent=txt;}
+function setDevice(on,txt,dots){document.getElementById('devDot').className='dot'+(on?' on':(dots?' warn':''));
+  document.getElementById('devText').textContent=txt;}
+function resetData(){
+  ['temp','humi','steps'].forEach(id=>document.getElementById(id).textContent='--');
+  ['tempBar','humiBar','stepBar'].forEach(id=>document.getElementById(id).style.width='0%');
+  histT=[]; histH=[]; draw(); lastDataAt=0; deviceOnline=false;
+}
+function refreshDevice(){
+  if(!connected){ setDevice(false,'设备离线（Broker 未连接）',false); return; }
+  if(deviceOnline && lastDataAt && (Date.now()-lastDataAt)<DATA_TIMEOUT){
+    setDevice(true,'设备在线 · '+((Date.now()-lastDataAt)/1000).toFixed(0)+'s 前更新',false);
+  }else{
+    deviceOnline=false;
+    setDevice(false,'设备离线（板子未接入）',false);
+  }
+}
+
+function connect(){
+  if(connected)return;
+  const url=document.getElementById('url').value.trim();
+  activeTopics=calcTopics();
+  resetData();
+  setDevice(false,'等待设备数据…',false);
+  document.getElementById('subline').textContent=
+    `公网 Broker：${url.replace(/^wss?:\/\//,'').split('/')[0]} · ${document.getElementById('dev').value.trim()||'bracelet01'}`;
+  try{ ws=new WebSocket(url,'mqtt'); }catch(e){log('WebSocket 创建失败: '+e,'err');return;}
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{
+    const id='web-'+Math.random().toString(16).slice(2,8);
+    const body=[...encStr('MQTT'),4,2,0,60,...encStr(id)];
+    ws.send(pkt(0x10,body)); log('CONNECT → '+url,'sys');
+  };
+  ws.onmessage=ev=>parse(new Uint8Array(ev.data));
+  ws.onclose=()=>{connected=false;clearInterval(pingTimer);clearInterval(deviceTimer);setStatus(false,'Broker 未连接');setDevice(false,'设备离线（Broker 未连接）',false);log('连接已断开','err');};
+  ws.onerror=()=>log('WebSocket 错误（地址/网络/Broker 是否可达？）','err');
+}
+function disconnect(){ if(ws){try{ws.send(new Uint8Array([0xE0,0]));}catch(e){} ws.close();} }
+
+function parse(b){
+  const type=b[0]>>4; let i=1,mul=1,len=0,d;
+  do{d=b[i++];len+=(d&127)*mul;mul*=128;}while(d&128);
+  const p=b.slice(i,i+len);
+  if(type===2){
+    if(p[1]!==0){log('CONNACK 拒绝 code='+p[1],'err');return;}
+    connected=true;setStatus(true,'Broker 已连接');log('CONNACK 成功（注意：仅表示浏览器连上 Broker，不代表板子在线）','sys');
+    [activeTopics.data,activeTopics.status,activeTopics.ack].forEach(tp=>{
+      const body=[pktId>>8,pktId&255,...encStr(tp),0]; pktId++;
+      ws.send(pkt(0x82,body));
+    });
+    log('SUBSCRIBE → '+activeTopics.data+', '+activeTopics.status+', '+activeTopics.ack,'sys');
+    pingTimer=setInterval(()=>{if(connected)ws.send(new Uint8Array([0xC0,0]));},25000);
+    clearInterval(deviceTimer);
+    deviceTimer=setInterval(refreshDevice,1000); refreshDevice();
+  }
+  else if(type===3){
+    const tl=(p[0]<<8)|p[1]; const tp=new TextDecoder().decode(p.slice(2,2+tl));
+    const payload=new TextDecoder().decode(p.slice(2+tl));
+    handle(tp,payload);
+  }
+  else if(type===9){ /* SUBACK */ }
+  else if(type===13){ /* PINGRESP */ }
+}
+
+function handle(tp,payload){
+  if(!activeTopics)return;
+  if(tp===activeTopics.data){
+    try{const o=JSON.parse(payload); hasData=true;
+      lastDataAt=Date.now(); deviceOnline=true; refreshDevice();
+      document.getElementById('temp').textContent=o.temp;
+      document.getElementById('humi').textContent=o.humi;
+      document.getElementById('steps').textContent=o.steps;
+      document.getElementById('tempBar').style.width=Math.min(100,o.temp/50*100)+'%';
+      document.getElementById('humiBar').style.width=Math.min(100,o.humi)+'%';
+      document.getElementById('stepBar').style.width=Math.min(100,o.steps%100)+'%';
+      if(o.led!==undefined)document.getElementById('ledFlag').className=o.led?'on':'';
+      if(o.beep!==undefined)document.getElementById('beepFlag').className=o.beep?'on':'';
+      histT.push(o.temp);histH.push(o.humi);
+      if(histT.length>40){histT.shift();histH.shift();} draw();
+      log('DATA  <- '+payload,'up');
+    }catch(e){log('JSON 解析失败: '+payload,'err');}
+  }
+  else if(tp===activeTopics.status){
+    log('STATUS <- '+payload, payload==='online'?'sys':'err');
+    if(payload==='online'){ /* 网关已上线，等真实数据刷新才算设备在线 */ }
+    else { deviceOnline=false; lastDataAt=0; refreshDevice(); }
+  }
+  else if(tp===activeTopics.ack){
+    try{const o=JSON.parse(payload);
+      document.getElementById('lastAck').textContent='已执行: '+o.action;
+      log('ACK   <- '+o.action,'ack');
+    }catch(e){ log('ACK   <- '+payload,'ack'); }
+  }
+}
+
+function sendCmd(c){
+  if(!connected){log('未连接，命令未发送','err');return;}
+  const body=[...encStr(activeTopics.cmd),...new TextEncoder().encode(c)];
+  ws.send(pkt(0x30,body)); log('CMD   -> '+activeTopics.cmd+' : '+c,'ack');
+}
+
+function draw(){
+  const c=document.getElementById('chart'),x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height);
+  x.strokeStyle='#2b3b58';x.lineWidth=1;
+  for(let k=1;k<4;k++){const y=k*c.height/4;x.beginPath();x.moveTo(0,y);x.lineTo(c.width,y);x.stroke();}
+  const line=(arr,color,max)=>{
+    if(arr.length<2)return; x.strokeStyle=color;x.lineWidth=2;x.beginPath();
+    arr.forEach((v,i)=>{const px=i/(40-1)*c.width, py=c.height-Math.min(1,v/max)*c.height;
+      i?x.lineTo(px,py):x.moveTo(px,py);}); x.stroke(); };
+  line(histT,'#ffb454',50); line(histH,'#38d6d0',100);
+}
+
+document.getElementById('btnConn').onclick=connect;
+document.getElementById('btnDisc').onclick=disconnect;
+log('页面就绪，自动连接公网 Broker…','sys');
+connect();
+</script>
+</body>
+</html>

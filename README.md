@@ -272,6 +272,23 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 - 步数在 LCD「温湿度」页底部横条显示（`STEP:` + 数字），每次计步串口也输出 `STEP:n`。
 - 启动串口应打印 `FreeRTOS Ready STEP-v1`，随后 `MPU6050 Ready`；若打印 `MPU6050 Init FAIL`，检查接线和上拉。
 
+## MQTT 实时看板（`tools/mqtt/`）
+
+板子通过 USB 串口接电脑，电脑上的网关把串口数据转发到公网 MQTT Broker，电脑/手机浏览器通过 WebSocket 订阅看板，实现互联网实时查看与控制。
+
+| 文件 | 说明 |
+|---|---|
+| `gateway.py` | 读板子串口（`DHT11 Temp:..` / `STEP:..`），发到 `smartband/bracelet01/data`；订阅 `.../cmd` 把 1/2/3/4 写回串口控制 LED/蜂鸣器，并回 ack |
+| `dashboard.html` | 单文件网页看板（零依赖），显示温度/湿度/步数与趋势图，区分 Broker 连接与设备在线状态 |
+| `serve.py` | 本机 HTTP 服务，供手机通过局域网访问看板 |
+| `run_all.py` | 一键启动网关 + HTTP 服务并打开浏览器 |
+| `virtual_device.py` | 无板子时模拟设备数据，用于测试看板 |
+
+- Broker：`broker.emqx.io`（TCP 1883 / WebSocket `wss://broker.emqx.io:8084/mqtt`）
+- 主题：`smartband/<device-id>/data|cmd|status|ack`（默认 device-id=`bracelet01`）
+- STM32 固件无需改动，复用现有串口输出与命令解析。
+- 详细方案见 `docs/MQTT接入方案.md`。
+
 ## 备注
 
 - 蜂鸣器驱动为有源蜂鸣器，只需给电即响，无需 PWM。

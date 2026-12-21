@@ -66,3 +66,7 @@ ehthumbs.db
 
 # Other
 *.dep
+
+# Python
+__pycache__/
+*.pyc
