@@ -18,10 +18,10 @@
 #define LCD_DATA_ADDR    ((volatile uint16_t *)0x60020000)
 
 /* 0x36 MADCTL 显示方向：位6 MX=列镜像，位7 MY=行镜像，位5 MV=横竖屏互换，位3 BGR=颜色顺序
- * 当前 0xE8 = MY|MX|MV|BGR：同时解决左右镜像 + 上下颠倒（原 0x28 加 MX 0x40 和 MY 0x80）
- * 若只上下颠倒不要左右：去掉 0x40 -> 0xA8；若横竖反了去掉 0x20；若红蓝反了去掉 0x08
+ * 经方向轮换实测确认 0x28 为正常方向（字正、不镜像、不颠倒），已固定。
+ * 备选：0x68 左右镜像、0xA8 上下颠倒、0xE8 上下+左右镜像；红蓝反了去掉 0x08 -> 0x20
  */
-#define LCD_MADCTL        0xE8
+#define LCD_MADCTL        0x28
 
 #define LCD_COLOR_BLACK   0x0000
 #define LCD_COLOR_WHITE   0xFFFF
