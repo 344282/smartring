@@ -39,5 +39,7 @@ void ILI9341_DrawPixel(uint16_t x, uint16_t y, uint16_t color);
 void ILI9341_FillRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
 void ILI9341_DrawChar(uint16_t x, uint16_t y, uint16_t unicode, uint16_t color, uint16_t bg);
 void ILI9341_ShowString(uint16_t x, uint16_t y, const uint16_t *str, uint16_t color, uint16_t bg);
+void ILI9341_ShowImage(uint16_t x, uint16_t y, const uint16_t *img,
+                       uint16_t w, uint16_t h, uint8_t scale, uint16_t transparent);
 
 #endif

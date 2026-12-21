@@ -263,3 +263,33 @@ void ILI9341_ShowString(uint16_t x, uint16_t y, const uint16_t *str, uint16_t co
         str++;
     }
 }
+
+void ILI9341_ShowImage(uint16_t x, uint16_t y, const uint16_t *img,
+                       uint16_t w, uint16_t h, uint8_t scale, uint16_t transparent)
+{
+    uint16_t row;
+    uint16_t col;
+    uint8_t sy;
+    uint16_t color;
+
+    if (scale == 0)
+    {
+        scale = 1;
+    }
+    for (row = 0; row < h; row++)
+    {
+        for (col = 0; col < w; col++)
+        {
+            color = img[(uint32_t)row * w + col];
+            if (color == transparent)
+            {
+                continue;
+            }
+            for (sy = 0; sy < scale; sy++)
+            {
+                ILI9341_FillRect(x + col * scale, y + row * scale + sy,
+                                 scale, 1, color);
+            }
+        }
+    }
+}
