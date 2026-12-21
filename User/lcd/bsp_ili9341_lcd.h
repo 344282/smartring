@@ -42,4 +42,13 @@ void ILI9341_ShowString(uint16_t x, uint16_t y, const uint16_t *str, uint16_t co
 void ILI9341_ShowImage(uint16_t x, uint16_t y, const uint16_t *img,
                        uint16_t w, uint16_t h, uint8_t scale, uint16_t transparent);
 
+/* 通用绘图原语（供应用页做仪表盘 UI） */
+void ILI9341_DrawRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                      uint16_t t, uint16_t color);
+void ILI9341_DrawBigDigit(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                          uint8_t t, uint8_t digit,
+                          uint16_t onColor, uint16_t offColor);
+void ILI9341_DrawProgressBar(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                             uint8_t percent, uint16_t fg, uint16_t bg);
+
 #endif

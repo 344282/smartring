@@ -293,3 +293,73 @@ void ILI9341_ShowImage(uint16_t x, uint16_t y, const uint16_t *img,
         }
     }
 }
+
+void ILI9341_DrawRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                      uint16_t t, uint16_t color)
+{
+    if (t == 0)
+    {
+        t = 1;
+    }
+    ILI9341_FillRect(x, y, w, t, color);
+    ILI9341_FillRect(x, y + h - t, w, t, color);
+    ILI9341_FillRect(x, y + t, t, h - 2 * t, color);
+    ILI9341_FillRect(x + w - t, y + t, t, h - 2 * t, color);
+}
+
+/* 七段数码管：a=bit0 b=bit1 c=bit2 d=bit3 e=bit4 f=bit5 g=bit6 */
+void ILI9341_DrawBigDigit(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                          uint8_t t, uint8_t digit,
+                          uint16_t onColor, uint16_t offColor)
+{
+    static const uint8_t segMap[10] = {
+        0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
+    };
+    uint8_t seg;
+    uint16_t half;
+    uint16_t innerW;
+
+    if (digit > 9)
+    {
+        return;
+    }
+    seg = segMap[digit];
+    if (t == 0)
+    {
+        t = 1;
+    }
+    half = (h - 3 * t) / 2;
+    innerW = w - 2 * t;
+
+    /* a 上横 */
+    ILI9341_FillRect(x + t, y, innerW, t, (seg & 0x01) ? onColor : offColor);
+    /* b 右上竖 */
+    ILI9341_FillRect(x + w - t, y + t, t, half, (seg & 0x02) ? onColor : offColor);
+    /* c 右下竖 */
+    ILI9341_FillRect(x + w - t, y + t + half + t, t, half, (seg & 0x04) ? onColor : offColor);
+    /* d 下横 */
+    ILI9341_FillRect(x + t, y + h - t, innerW, t, (seg & 0x08) ? onColor : offColor);
+    /* e 左下竖 */
+    ILI9341_FillRect(x, y + t + half + t, t, half, (seg & 0x10) ? onColor : offColor);
+    /* f 左上竖 */
+    ILI9341_FillRect(x, y + t, t, half, (seg & 0x20) ? onColor : offColor);
+    /* g 中横 */
+    ILI9341_FillRect(x + t, y + t + half, innerW, t, (seg & 0x40) ? onColor : offColor);
+}
+
+void ILI9341_DrawProgressBar(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                             uint8_t percent, uint16_t fg, uint16_t bg)
+{
+    uint16_t fill;
+
+    if (percent > 100)
+    {
+        percent = 100;
+    }
+    ILI9341_FillRect(x, y, w, h, bg);
+    fill = (uint16_t)((uint32_t)w * percent / 100);
+    if (fill > 0)
+    {
+        ILI9341_FillRect(x, y, fill, h, fg);
+    }
+}
