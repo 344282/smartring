@@ -50,8 +50,12 @@ Demo_Code/
 │   ├── systick/                  【精准时基模块】SysTick 定时器 1ms 精准计时
 │   │   └── bsp_systick.c/.h      SysTick 初始化、毫秒计数、精准延时（LED 500ms 换色时基）
 │   ├── dht11/                    【温湿度模块】DHT11 单总线驱动与串口上报
-│   │   ├── bsp_dht11.c/.h        PE6 单总线时序、40bit 读取、校验和验证
+│   │   ├── bsp_dht11.c/.h        PE6 单总线时序、40bit 读取、校验和验证（DWT 微秒计时）
 │   │   └── app_dht11.c/.h        每 2s 读取一次，温度/湿度经 USART1 发送到串口助手
+│   ├── lcd/                      【液晶模块】ILI9341 屏幕显示温湿度
+│   │   ├── bsp_ili9341_lcd.c/.h  FSMC 8080 并口驱动：初始化、画点、填充、字符显示
+│   │   ├── font_16x16.c/.h       16x16 点阵字库（温湿度/数字/单位等）
+│   │   └── task_lcd.c/.h         显示任务：标题"当前环境"+实时温度/湿度
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -70,6 +74,7 @@ Demo_Code/
 - `User/usart/`：USART1 串口底层驱动 + 串口应用层
 - `User/systick/`：SysTick 定时器精准时基（**本版起启用定时器**）
 - `User/dht11/`：DHT11 单总线驱动 + 温湿度串口上报应用
+- `User/lcd/`：ILI9341 液晶驱动 + 点阵字库 + 显示任务（FreeRTOS 版）
 
 按键由 **EXTI 外部中断 + NVIC** 触发；**时序由 SysTick 硬件定时器精准驱动**：
 72MHz / 72000 = 1ms 中断，`SysTick_GetTick()` 提供毫秒时间戳，
@@ -162,6 +167,26 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 - 温湿度小数位固定显示整数：DHT11 分辨率本身为 1℃，小数字节通常为 0，代码只取整数字节。
 - 微秒时序基于 Cortex-M3 的 DWT->CYCCNT 32 位周期计数器（DHT11_Init 中使能 TRCENA/CYCCNTENA），不依赖 SysTick，避免与 FreeRTOS 的 1ms tick 重载边界冲突导致延时死循环；72MHz 下不受编译优化影响。
 
+## ILI9341 液晶显示（新增）
+
+屏幕为野火指南者配套 3.2 寸 ILI9341（240x320），走 **FSMC Bank1 NE1** 16 位并口，无需额外 SPI 接线，直接插开发板液晶排座即可：
+
+| 信号 | FSMC/引脚 | 说明 |
+|------|-----------|------|
+| D0~D15 | FSMC 数据线（PD/PE） | 16 位并口数据 |
+| RS (A16) | PD11 | 命令/数据选择 |
+| CS (NE1) | PD7 | 片选 |
+| RD / WR | PD4 / PD5 | 读/写控制 |
+| RST | PE1 | 复位 |
+| BL | PD12 | 背光（初始化时点亮） |
+
+显示内容：蓝底白字标题「当前环境」，下方青色「温度：」「湿度：」+ 黄色实时数值与单位（℃ / %）。DHT11 每 2s 更新一次，数值变化时屏幕刷新；串口上报照常保留。
+
+注意事项：
+- 屏幕需插在 **FSMC 液晶接口**（不是 SPI 屏），方向由 `LCD_CMD_ADDR/DATA_ADDR`（0x60000000 / 0x60020000）决定。
+- 若显示方向或颜色异常，检查 `bsp_ili9341_lcd.c` 中 0x36（MADCTL）寄存器的 `0x28` 取值。
+- 字库为 16x16 点阵，仅含界面用到的汉字/数字/符号；显示新字符需在 `User/lcd/font_16x16.c` 补充字模。
+
 ## FreeRTOS 版本（新增）
 
 工程 `Project/RVMDK（uv4）/FreeRTOS.uvprojx` 是 RTOS 管理版本，输出 `Output/Hex_FreeRTOS.hex`。
@@ -181,9 +206,11 @@ DATA 与 VCC 之间必须接 **4.7K 上拉电阻**（多数 DHT11 模块已板�
 | Task_BEEP | 2 | 事件位 `EVT_BEEP_RUN` 置位时循环播放 SOS |
 | Task_KEY | 3 | 5ms 周期扫描 K1/K2，翻转对应事件位 |
 | Task_USART | 3 | 复位上报，命令 1/2/3/4 设置/清除事件位，回发字符 |
-| Task_DHT11 | 2 | 每 2s 读取温湿度，经串口互斥锁上报 |
+| Task_DHT11 | 2 | 每 2s 读取温湿度，经串口互斥锁上报，并写入全局 `g_dht11Data` |
+| Task_LCD | 2 | 初始画静态界面，值变化时刷新 ILI9341 上的实时温度/湿度 |
 
 任务间通过事件组 `g_events` 同步；串口由互斥锁 `g_uartMutex` 保护，避免多任务同时发送时字符交错。
+DHT11 与 LCD 任务通过全局 `g_dht11Data`（temp/humi/valid，见 `rtos_common.h`）共享数据。
 SysTick 由 FreeRTOS 内核接管（1ms tick），裸机的 `bsp_systick.c` 不参与本工程编译；
 `bsp_dht11.c` 的微秒延时用 `DWT->CYCCNT` 硬件周期计数器，不再依赖 `bsp_systick.c` 或 SysTick（避免与 RTOS tick 冲突）；`Task_DHT11` 读取时进入临界区保护单总线时序，启动打印 `DHT11 Task Start`，失败打印 `DHT11 Error:N`（N 为失败步骤码）。
 

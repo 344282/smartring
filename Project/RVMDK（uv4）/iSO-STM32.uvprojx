@@ -35,7 +35,7 @@
           <bCustSvd>0</bCustSvd>
           <UseEnv>0</UseEnv>
           <BinPath></BinPath>
-          <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
+          <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
           <LibPath></LibPath>
           <RegisterFilePath></RegisterFilePath>
           <DBRegisterFilePath></DBRegisterFilePath>
@@ -369,7 +369,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_HD, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
+              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -477,6 +477,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\Libraries\FWlib\src\stm32f10x_usart.c</FilePath>
             </File>
+            <File>
+              <FileName>stm32f10x_fsmc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Libraries\FWlib\src\stm32f10x_fsmc.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -517,7 +522,6 @@
               <FileType>1</FileType>
               <FilePath>..\..\FreeRTOS\timers.c</FilePath>
             </File>
-          
             <File>
               <FileName>port.c</FileName>
               <FileType>1</FileType>
@@ -533,7 +537,6 @@
               <FileType>1</FileType>
               <FilePath>..\..\FreeRTOS\portable\MemMang\heap_4.c</FilePath>
             </File>
-          
             <File>
               <FileName>rtos_common.c</FileName>
               <FileType>1</FileType>
@@ -594,9 +597,19 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\freertos\tasks\task_dht11.h</FilePath>
             </File>
-                    </Files>
+            <File>
+              <FileName>task_lcd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\lcd\task_lcd.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_lcd.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\lcd\task_lcd.h</FilePath>
+            </File>
+          </Files>
         </Group>
-<Group>
+        <Group>
           <GroupName>BSP</GroupName>
           <Files>
             <File>
@@ -659,9 +672,29 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\dht11\bsp_dht11.h</FilePath>
             </File>
+            <File>
+              <FileName>bsp_ili9341_lcd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\lcd\bsp_ili9341_lcd.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_ili9341_lcd.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\lcd\bsp_ili9341_lcd.h</FilePath>
+            </File>
+            <File>
+              <FileName>font_16x16.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\lcd\font_16x16.c</FilePath>
+            </File>
+            <File>
+              <FileName>font_16x16.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\lcd\font_16x16.h</FilePath>
+            </File>
           </Files>
         </Group>
-<Group>
+        <Group>
           <GroupName>USER</GroupName>
           <Files>
             <File>

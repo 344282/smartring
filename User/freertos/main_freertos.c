@@ -12,13 +12,16 @@
 #include "task_key.h"
 #include "task_usart.h"
 #include "task_dht11.h"
+#include "task_lcd.h"
 
 #define STACK_SIZE     256
+#define LCD_STACK_SIZE 512
 #define TASK_LED_PRIO  ( tskIDLE_PRIORITY + 2 )
 #define TASK_BEEP_PRIO ( tskIDLE_PRIORITY + 2 )
 #define TASK_KEY_PRIO  ( tskIDLE_PRIORITY + 3 )
 #define TASK_UART_PRIO ( tskIDLE_PRIORITY + 3 )
 #define TASK_DHT_PRIO  ( tskIDLE_PRIORITY + 2 )
+#define TASK_LCD_PRIO  ( tskIDLE_PRIORITY + 2 )
 
 int main(void)
 {
@@ -42,6 +45,7 @@ int main(void)
     xTaskCreate(Task_KEY,   "KEY",   STACK_SIZE, NULL, TASK_KEY_PRIO,  NULL);
     xTaskCreate(Task_USART, "UART",  STACK_SIZE, NULL, TASK_UART_PRIO, NULL);
     xTaskCreate(Task_DHT11, "DHT11", STACK_SIZE, NULL, TASK_DHT_PRIO,  NULL);
+    xTaskCreate(Task_LCD,   "LCD",   LCD_STACK_SIZE, NULL, TASK_LCD_PRIO, NULL);
 
     vTaskStartScheduler();
 

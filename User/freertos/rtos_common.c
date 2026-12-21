@@ -3,6 +3,7 @@
 
 EventGroupHandle_t g_events;
 SemaphoreHandle_t  g_uartMutex;
+DHT11_Data_TypeDef g_dht11Data;
 
 void RTOS_UART_SendByte(char ch)
 {

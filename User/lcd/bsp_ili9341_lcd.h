@@ -1,0 +1,36 @@
+#ifndef __BSP_ILI9341_LCD_H
+#define __BSP_ILI9341_LCD_H
+
+#include "stm32f10x.h"
+
+#define LCD_BL_PORT      GPIOD
+#define LCD_BL_PIN       GPIO_Pin_12
+#define LCD_BL_CLK       RCC_APB2Periph_GPIOD
+
+#define LCD_RST_PORT     GPIOE
+#define LCD_RST_PIN      GPIO_Pin_1
+#define LCD_RST_CLK      RCC_APB2Periph_GPIOE
+
+#define LCD_WIDTH        240
+#define LCD_HEIGHT       320
+
+#define LCD_CMD_ADDR     ((volatile uint16_t *)0x60000000)
+#define LCD_DATA_ADDR    ((volatile uint16_t *)0x60020000)
+
+#define LCD_COLOR_BLACK   0x0000
+#define LCD_COLOR_WHITE   0xFFFF
+#define LCD_COLOR_RED     0xF800
+#define LCD_COLOR_GREEN   0x07E0
+#define LCD_COLOR_BLUE    0x001F
+#define LCD_COLOR_CYAN    0x07FF
+#define LCD_COLOR_YELLOW  0xFFE0
+#define LCD_COLOR_GRAY    0x8410
+
+void ILI9341_Init(void);
+void ILI9341_Clear(uint16_t color);
+void ILI9341_DrawPixel(uint16_t x, uint16_t y, uint16_t color);
+void ILI9341_FillRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
+void ILI9341_DrawChar(uint16_t x, uint16_t y, uint16_t unicode, uint16_t color, uint16_t bg);
+void ILI9341_ShowString(uint16_t x, uint16_t y, const uint16_t *str, uint16_t color, uint16_t bg);
+
+#endif

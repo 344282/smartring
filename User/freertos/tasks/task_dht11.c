@@ -23,6 +23,10 @@ void Task_DHT11(void *pvParameters)
 
         if (ret == 0)
         {
+            g_dht11Data.temp  = temp;
+            g_dht11Data.humi  = humi;
+            g_dht11Data.valid = 1;
+
             RTOS_UART_SendString("DHT11 Temp:");
             RTOS_UART_SendNum(temp);
             RTOS_UART_SendString("C Humi:");
