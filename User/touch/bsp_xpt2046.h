@@ -17,6 +17,9 @@
 #define TP_MIRROR_X      1
 #define TP_MIRROR_Y      0
 
+extern uint16_t g_tpRawX;
+extern uint16_t g_tpRawY;
+
 void XPT2046_Init(void);
 uint8_t XPT2046_Touched(void);
 uint8_t XPT2046_Read(uint16_t *x, uint16_t *y);

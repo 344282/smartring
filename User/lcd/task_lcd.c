@@ -115,6 +115,19 @@ static void LCD_RefreshPage(void)
     LCD_DrawButtons();
 }
 
+static void LCD_DebugTouch(uint16_t x, uint16_t y)
+{
+    RTOS_UART_SendString("TP raw:");
+    RTOS_UART_SendNum((uint8_t)(g_tpRawX >> 8));
+    RTOS_UART_SendNum((uint8_t)g_tpRawX);
+    RTOS_UART_SendNum((uint8_t)(g_tpRawY >> 8));
+    RTOS_UART_SendNum((uint8_t)g_tpRawY);
+    RTOS_UART_SendString(" map:");
+    RTOS_UART_SendNum((uint8_t)x);
+    RTOS_UART_SendNum((uint8_t)y);
+    RTOS_UART_SendString("\r\n");
+}
+
 static void LCD_HandleTouch(void)
 {
     uint16_t x;
@@ -122,6 +135,7 @@ static void LCD_HandleTouch(void)
 
     if (XPT2046_Read(&x, &y))
     {
+        LCD_DebugTouch(x, y);
         if ((y >= BTN_Y) && (y < BTN_Y + BTN_H))
         {
             if ((x >= BTN1_X) && (x < BTN1_X + BTN1_W))

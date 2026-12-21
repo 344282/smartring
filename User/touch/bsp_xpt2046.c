@@ -24,6 +24,10 @@
 #define TP_CMD_Y      0x90
 #define TP_SAMPLE_TIMES 5
 
+/* 诊断用：最近一次读取的原始 AD 值 */
+uint16_t g_tpRawX = 0;
+uint16_t g_tpRawY = 0;
+
 static void TP_Delay(void)
 {
     volatile uint8_t i;
@@ -59,7 +63,7 @@ static uint16_t TP_SPI_Read12(void)
     uint16_t value = 0;
     uint8_t i;
 
-    TP_SPI_WriteByte(0x00);
+    /* 命令发完后直接读 16 个时钟：首位是 BUSY，其后 12 位为转换结果 */
     for (i = 0; i < 16; i++)
     {
         TP_CLK_CLR();
@@ -126,6 +130,8 @@ void XPT2046_ReadRaw(uint16_t *rx, uint16_t *ry)
 {
     *rx = TP_ReadAxis(TP_CMD_X);
     *ry = TP_ReadAxis(TP_CMD_Y);
+    g_tpRawX = *rx;
+    g_tpRawY = *ry;
 }
 
 static uint16_t TP_Map(uint16_t value, uint16_t inMin, uint16_t inMax,
