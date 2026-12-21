@@ -285,6 +285,8 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 | `virtual_device.py` | 无板子时模拟设备数据，用于测试看板 |
 
 - Broker：`broker.emqx.io`（TCP 1883 / WebSocket `wss://broker.emqx.io:8084/mqtt`）
+- 在线看板（电脑/手机）：`https://smartband-dashboard.app.workbuddy.host/?sharecode=3SHCWTRBRE`
+- 局域网看板：`http://172.26.126.206:8000/dashboard.html`（手机与电脑同一 WiFi）
 - 主题：`smartband/<device-id>/data|cmd|status|ack`（默认 device-id=`bracelet01`）
 - STM32 固件无需改动，复用现有串口输出与命令解析。
 - 详细方案见 `docs/MQTT接入方案.md`。

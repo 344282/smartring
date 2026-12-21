@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>智能手环 · MQTT 实时看板</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{
+    --bg:#070b14; --bg2:#0b1220; --panel:rgba(20,30,50,.78); --panel2:#111c31;
+    --line:rgba(120,160,220,.16); --line2:rgba(120,160,220,.28);
+    --fg:#eaf2ff; --muted:#8ea4c4;
+    --cyan:#35e0d6; --cyan2:#0ea5a5; --orange:#ffb454; --orange2:#f97316;
+    --green:#4ade80; --green2:#16a34a; --red:#ff6b6b; --blue:#6aa9ff; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(900px 500px at 12% -10%, rgba(53,224,214,.12), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(106,169,255,.13), transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, rgba(167,139,250,.10), transparent 60%),
+      var(--bg);
+    color:var(--fg);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    padding:18px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+
+  /* ---------- 顶栏 ---------- */
+  header.hero{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    background:linear-gradient(135deg, rgba(23,35,58,.92), rgba(14,22,38,.92));
+    border:1px solid var(--line); border-radius:18px; padding:16px 18px; margin-bottom:14px;
+    box-shadow:0 18px 50px -22px rgba(0,0,0,.9);
+  }
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .logo{
+    width:44px;height:44px;border-radius:13px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg, rgba(53,224,214,.22), rgba(106,169,255,.22));
+    border:1px solid rgba(53,224,214,.35);
+    box-shadow:0 0 22px -6px rgba(53,224,214,.55);
+  }
+  .logo svg{width:24px;height:24px}
+  h1{font-size:18px;font-weight:600;margin:0;letter-spacing:.3px}
+  .sub{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
+
+  .pills{display:flex; gap:10px; flex-wrap:wrap}
+  .pill{
+    display:flex;align-items:center;gap:10px;padding:8px 13px;border-radius:12px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);min-width:132px;
+  }
+  .pill-label{font-size:10.5px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+  .pill-val{font-size:13px;font-weight:600;margin-top:2px;white-space:nowrap}
+  .led{width:10px;height:10px;border-radius:50%;flex:none;background:#ff5c5c;
+       box-shadow:0 0 0 3px rgba(255,92,92,.14)}
+  .led.on{background:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.16), 0 0 12px var(--green);
+          animation:pulse 2s infinite}
+  .led.warn{background:var(--orange);box-shadow:0 0 0 3px rgba(255,180,84,.15),0 0 10px rgba(255,180,84,.7)}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.16),0 0 12px var(--green)}
+    50%{box-shadow:0 0 0 6px rgba(74,222,128,.05),0 0 18px var(--green)}
+  }
+  .pill.good{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.07)}
+  .pill.bad{border-color:rgba(255,107,107,.28);background:rgba(255,107,107,.05)}
+
+  /* ---------- 连接配置条 ---------- */
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+       background:var(--panel);border:1px solid var(--line);border-radius:14px;
+       padding:11px 14px;margin-bottom:14px;font-size:13px;backdrop-filter:blur(8px)}
+  .bar label{font-size:11.5px;color:var(--muted)}
+  input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+        padding:8px 11px;border-radius:9px;font-size:13px;min-width:0;flex:1;outline:none;
+        transition:border-color .2s, box-shadow .2s}
+  input:focus{border-color:rgba(53,224,214,.6);box-shadow:0 0 0 3px rgba(53,224,214,.12)}
+  button{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+         padding:9px 15px;border-radius:9px;font-size:13px;cursor:pointer;
+         transition:transform .12s, border-color .2s, background .2s}
+  button:hover{border-color:var(--line2);transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  button.primary{background:linear-gradient(135deg,var(--cyan),#38bdf8);color:#04212b;
+                 border-color:transparent;font-weight:700;box-shadow:0 8px 20px -8px rgba(53,224,214,.8)}
+
+  /* ---------- 开发板状态横幅 ---------- */
+  .banner{
+    display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;
+    margin-bottom:14px;border:1px solid rgba(255,107,107,.28);
+    background:linear-gradient(90deg, rgba(255,107,107,.10), rgba(255,107,107,.02));
+    font-size:13px;transition:all .3s;
+  }
+  .banner.on{border-color:rgba(74,222,128,.32);
+    background:linear-gradient(90deg, rgba(74,222,128,.11), rgba(74,222,128,.02));}
+  .banner .b-icon{width:34px;height:34px;border-radius:10px;flex:none;display:flex;
+    align-items:center;justify-content:center;background:rgba(255,107,107,.12);color:var(--red)}
+  .banner.on .b-icon{background:rgba(74,222,128,.12);color:var(--green)}
+  .banner .b-title{font-weight:600}
+  .banner .b-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  /* ---------- 数据卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+  .card{
+    position:relative;overflow:hidden;border-radius:18px;padding:16px 16px 15px;
+    background:linear-gradient(160deg, rgba(24,36,60,.92), rgba(14,22,38,.92));
+    border:1px solid var(--line);box-shadow:0 16px 40px -24px rgba(0,0,0,.9);
+    transition:transform .2s, border-color .2s;
+  }
+  .card:hover{transform:translateY(-2px);border-color:var(--line2)}
+  .card::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(220px 120px at 100% 0%, var(--glow,rgba(53,224,214,.12)), transparent 70%)}
+  .c-temp{--glow:rgba(255,180,84,.16)}
+  .c-humi{--glow:rgba(53,224,214,.16)}
+  .c-step{--glow:rgba(74,222,128,.16)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+  .card-title{font-size:12px;color:var(--muted);letter-spacing:1px;display:flex;align-items:center;gap:7px}
+  .card-icon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .card-icon svg{width:17px;height:17px}
+  .c-temp .card-icon{color:var(--orange)} .c-humi .card-icon{color:var(--cyan)}
+  .c-step .card-icon{color:var(--green)}
+  .value{font-size:44px;font-weight:600;line-height:1.1;margin:12px 0 2px;
+    font-variant-numeric:tabular-nums;position:relative;z-index:1;letter-spacing:-1px}
+  .c-temp .value{color:var(--orange);text-shadow:0 0 26px rgba(255,180,84,.35)}
+  .c-humi .value{color:var(--cyan);text-shadow:0 0 26px rgba(53,224,214,.35)}
+  .c-step .value{color:var(--green);text-shadow:0 0 26px rgba(74,222,128,.35)}
+  .unit{font-size:15px;color:var(--muted);font-weight:400;margin-left:3px}
+  .track{height:7px;background:rgba(255,255,255,.06);border-radius:99px;margin-top:13px;overflow:hidden;
+    position:relative;z-index:1}
+  .fill{height:100%;width:0%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .c-temp .fill{background:linear-gradient(90deg,var(--orange2),var(--orange))}
+  .c-humi .fill{background:linear-gradient(90deg,var(--cyan2),var(--cyan))}
+  .c-step .fill{background:linear-gradient(90deg,var(--green2),var(--green))}
+
+  /* ---------- 控制 + 图表 ---------- */
+  .row{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-bottom:14px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+       backdrop-filter:blur(10px)}
+  h2{font-size:12px;font-weight:600;margin:0 0 13px;color:var(--muted);letter-spacing:1px;
+     display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--cyan)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns button{padding:13px 8px;display:flex;align-items:center;justify-content:center;gap:7px;
+    font-size:12.5px;border-radius:11px;background:rgba(255,255,255,.035)}
+  .btns button svg{width:15px;height:15px;opacity:.85}
+  .btns button:hover{background:rgba(255,255,255,.07)}
+  .cmd-led-on{border-color:rgba(255,180,84,.4)!important}
+  .cmd-led-on:hover{background:rgba(255,180,84,.12)!important}
+  .cmd-beep-on{border-color:rgba(255,107,107,.4)!important}
+  .cmd-beep-on:hover{background:rgba(255,107,107,.12)!important}
+  .flags{display:flex;gap:18px;margin-top:14px;font-size:12.5px;flex-wrap:wrap;align-items:center}
+  .flag{display:flex;align-items:center;gap:7px}
+  .flag i{width:9px;height:9px;border-radius:50%;background:#3a4a66;display:inline-block;transition:.2s}
+  .flag i.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+  #lastAck{font-size:11.5px;color:var(--muted)}
+  canvas{width:100%;height:146px;display:block}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:8px;justify-content:flex-end}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .lg-t i{background:var(--orange)} .lg-h i{background:var(--cyan)}
+
+  /* ---------- 日志 ---------- */
+  .log{height:170px;overflow:auto;font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;
+       line-height:1.75;background:rgba(8,13,24,.7);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .log div{border-bottom:1px solid rgba(255,255,255,.03);word-break:break-all;padding:1px 0}
+  .log::-webkit-scrollbar{width:8px}
+  .log::-webkit-scrollbar-thumb{background:#2a3b58;border-radius:8px}
+  .t{color:#5f7392} .up{color:var(--cyan)} .ack{color:var(--orange)}
+  .sys{color:var(--green)} .err{color:var(--red)}
+
+  @media (max-width:720px){
+    body{padding:10px}
+    .cards{grid-template-columns:1fr;gap:11px}
+    .row{grid-template-columns:1fr}
+    .value{font-size:38px}
+    header.hero{padding:14px}
+    .pills{width:100%}
+    .pill{flex:1;min-width:calc(50% - 5px)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#35e0d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 2"/><path d="M9 2.5h6M9 21.5h6" opacity=".7"/>
+        </svg>
+      </div>
+      <div>
+        <h1>智能手环 · 实时看板</h1>
+        <div class="sub" id="subline">公网 Broker：broker.emqx.io · smartband/bracelet01</div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="pill" id="brokerPill">
+        <span class="led" id="dot"></span>
+        <div><div class="pill-label">MQTT Broker</div><div class="pill-val" id="statusText">未连接</div></div>
+      </div>
+      <div class="pill bad" id="boardPill">
+        <span class="led" id="devDot"></span>
+        <div><div class="pill-label">开发板</div><div class="pill-val" id="devText">未连接</div></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bar">
+    <label>WebSocket</label>
+    <input id="url" value="wss://broker.emqx.io:8084/mqtt" style="min-width:190px">
+    <label>设备 ID</label>
+    <input id="dev" value="bracelet01" style="max-width:120px">
+    <button class="primary" id="btnConn">连接</button>
+    <button id="btnDisc">断开</button>
+  </div>
+
+  <div class="banner" id="boardBanner">
+    <div class="b-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+        <rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3h6M9 21h6M3 9v6M21 9v6"/>
+      </svg>
+    </div>
+    <div>
+      <div class="b-title" id="bannerTitle">开发板未连接</div>
+      <div class="b-desc" id="bannerDesc">请用 USB 线将开发板接到电脑并运行网关脚本，数据每 2 秒实时上传</div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card c-temp">
+      <div class="card-head">
+        <div class="card-title">温度 <span>TEMPERATURE</span></div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><circle cx="12" cy="18" r="1"/>
+          </svg>
+        </div>
+      </div>
+      <div class="value"><span id="temp">--</span><span class="unit">℃</span></div>
+      <div class="track"><div class="fill" id="tempBar"></div></div>
+    </div>
+
+    <div class="card c-humi">
+      <div class="card-head">
+        <div class="card-title">湿度 <span>HUMIDITY</span></div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="value"><span id="humi">--</span><span class="unit">%</span></div>
+      <div class="track"><div class="fill" id="humiBar"></div></div>
+    </div>
+
+    <div class="card c-step">
+      <div class="card-head">
+        <div class="card-title">步数 <span>STEPS</span></div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 4c1.8 0 3 1.4 3 3.4 0 2.4-1.2 5.6-2.8 5.6S5 10.4 5 7.8C5 5.6 6.2 4 8 4z"/>
+            <path d="M6 16.5c2.2 0 3.6 1 3.6 2.2 0 .8-.9 1.3-2.1 1.3-1.6 0-2.7-.5-2.7-1.7 0-.9.5-1.8 1.2-1.8z"/>
+            <path d="M16 2.5c1.8 0 3 1.4 3 3.4 0 2.4-1.2 5.6-2.8 5.6s-3.2-2.6-3.2-5.2c0-2.2 1.2-3.8 3-3.8z" opacity=".65"/>
+            <path d="M14.5 14.8c2.2 0 3.6 1 3.6 2.2 0 .8-.9 1.3-2.1 1.3-1.6 0-2.7-.5-2.7-1.7 0-.9.5-1.8 1.2-1.8z" opacity=".65"/>
+          </svg>
+        </div>
+      </div>
+      <div class="value" id="steps">--</div>
+      <div class="track"><div class="fill" id="stepBar"></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="box">
+      <h2>下发控制命令（.../cmd）</h2>
+      <div class="btns">
+        <button class="cmd-led-on" onclick="sendCmd('1')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+          1 · LED 循环开
+        </button>
+        <button onclick="sendCmd('2')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/></svg>
+          2 · LED 灭
+        </button>
+        <button class="cmd-beep-on" onclick="sendCmd('3')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>
+          3 · 蜂鸣器开
+        </button>
+        <button onclick="sendCmd('4')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>
+          4 · 蜂鸣器停
+        </button>
+      </div>
+      <div class="flags">
+        <div class="flag"><i id="ledFlag"></i>LED</div>
+        <div class="flag"><i id="beepFlag"></i>蜂鸣器</div>
+        <div id="lastAck">等待命令回显…</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>温度 / 湿度趋势</h2>
+      <canvas id="chart" width="480" height="146"></canvas>
+      <div class="legend"><span class="lg-t"><i></i>温度 ℃</span><span class="lg-h"><i></i>湿度 %</span></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>实时消息日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+/* 最小 MQTT 3.1.1 over WebSocket 客户端（零依赖，仅 QoS0） */
+let ws=null, connected=false, pingTimer=null, reconnectTimer=null, manualClose=false, pktId=1;
+let histT=[], histH=[];
+let lastDataAt=0, boardOnline=false, deviceTimer=null;
+const DATA_TIMEOUT=9000;   /* 超过 9 秒无新数据即视为开发板未连接 */
+
+function calcTopics(){
+  const d=(document.getElementById('dev').value.trim()||'bracelet01');
+  return {data:`smartband/${d}/data`,cmd:`smartband/${d}/cmd`,
+          status:`smartband/${d}/status`,ack:`smartband/${d}/ack`};
+}
+let activeTopics=null;
+function encLen(n){const b=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;b.push(d);}while(n>0);return b;}
+function encStr(s){const u=new TextEncoder().encode(s);return [u.length>>8,u.length&255,...u];}
+function pkt(type,body){return new Uint8Array([type,...encLen(body.length),...body]);}
+function log(s,cls){const e=document.getElementById('log');const d=document.createElement('div');
+  const t=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  d.innerHTML=`<span class="t">${t}</span> <span class="${cls||''}">${s}</span>`;
+  e.appendChild(d); if(e.children.length>200)e.removeChild(e.firstChild); e.scrollTop=e.scrollHeight;}
+
+function setBrokerUI(on){
+  document.getElementById('dot').className='led'+(on?' on':'');
+  document.getElementById('statusText').textContent=on?'已连接':'未连接';
+  document.getElementById('brokerPill').className='pill '+(on?'good':'bad');
+}
+function setBoardUI(on,ageTxt){
+  document.getElementById('devDot').className='led'+(on?' on':'');
+  document.getElementById('devText').textContent=on?'已连接':'未连接';
+  document.getElementById('boardPill').className='pill '+(on?'good':'bad');
+  const banner=document.getElementById('boardBanner');
+  banner.className='banner'+(on?' on':'');
+  document.getElementById('bannerTitle').textContent=on?('开发板已连接'+(ageTxt?' · '+ageTxt:'')):'开发板未连接';
+  document.getElementById('bannerDesc').textContent=on
+    ?'数据实时上传中，可通过下方按钮远程控制 LED 与蜂鸣器'
+    :'请用 USB 线将开发板接到电脑并运行网关脚本，数据每 2 秒实时上传';
+}
+function resetData(){
+  ['temp','humi','steps'].forEach(id=>document.getElementById(id).textContent='--');
+  ['tempBar','humiBar','stepBar'].forEach(id=>document.getElementById(id).style.width='0%');
+  histT=[]; histH=[]; draw(); lastDataAt=0; boardOnline=false;
+}
+function refreshBoard(){
+  if(!connected){ boardOnline=false; setBoardUI(false); return; }
+  if(boardOnline && lastDataAt && (Date.now()-lastDataAt)<DATA_TIMEOUT){
+    setBoardUI(true, Math.round((Date.now()-lastDataAt)/1000)+'s 前更新');
+  }else{
+    boardOnline=false; setBoardUI(false);
+  }
+}
+
+function connect(){
+  if(connected)return;
+  manualClose=false;
+  clearTimeout(reconnectTimer);
+  const url=document.getElementById('url').value.trim();
+  activeTopics=calcTopics();
+  resetData(); refreshBoard();
+  document.getElementById('subline').textContent=
+    `公网 Broker：${url.replace(/^wss?:\/\//,'').split('/')[0]} · ${document.getElementById('dev').value.trim()||'bracelet01'}`;
+  try{ ws=new WebSocket(url,'mqtt'); }catch(e){log('WebSocket 创建失败: '+e,'err');return;}
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{
+    const id='web-'+Math.random().toString(16).slice(2,8);
+    const body=[...encStr('MQTT'),4,2,0,60,...encStr(id)];
+    ws.send(pkt(0x10,body)); log('CONNECT → '+url,'sys');
+  };
+  ws.onmessage=ev=>parse(new Uint8Array(ev.data));
+  ws.onclose=()=>{
+    connected=false; clearInterval(pingTimer); clearInterval(deviceTimer);
+    setBrokerUI(false); setBoardUI(false); log('连接已断开','err');
+    if(!manualClose){
+      log('3 秒后自动重连…','sys');
+      reconnectTimer=setTimeout(connect,3000);
+    }
+  };
+  ws.onerror=()=>log('WebSocket 错误（检查网络或 Broker 地址）','err');
+}
+function disconnect(){
+  manualClose=true; clearTimeout(reconnectTimer);
+  if(ws){try{ws.send(new Uint8Array([0xE0,0]));}catch(e){} ws.close();}
+}
+
+function parse(b){
+  const type=b[0]>>4; let i=1,mul=1,len=0,d;
+  do{d=b[i++];len+=(d&127)*mul;mul*=128;}while(d&128);
+  const p=b.slice(i,i+len);
+  if(type===2){
+    if(p[1]!==0){log('CONNACK 拒绝 code='+p[1],'err');return;}
+    connected=true; setBrokerUI(true);
+    log('CONNACK 成功（仅表示看板连上 Broker，不代表开发板在线）','sys');
+    [activeTopics.data,activeTopics.status,activeTopics.ack].forEach(tp=>{
+      const body=[pktId>>8,pktId&255,...encStr(tp),0]; pktId++;
+      ws.send(pkt(0x82,body));
+    });
+    log('SUBSCRIBE → '+activeTopics.data+', '+activeTopics.status+', '+activeTopics.ack,'sys');
+    pingTimer=setInterval(()=>{if(connected)ws.send(new Uint8Array([0xC0,0]));},25000);
+    clearInterval(deviceTimer);
+    deviceTimer=setInterval(refreshBoard,1000); refreshBoard();
+  }
+  else if(type===3){
+    const tl=(p[0]<<8)|p[1]; const tp=new TextDecoder().decode(p.slice(2,2+tl));
+    const payload=new TextDecoder().decode(p.slice(2+tl));
+    handle(tp,payload);
+  }
+  else if(type===9){ /* SUBACK */ }
+  else if(type===13){ /* PINGRESP */ }
+}
+
+function handle(tp,payload){
+  if(!activeTopics)return;
+  if(tp===activeTopics.data){
+    try{const o=JSON.parse(payload);
+      lastDataAt=Date.now(); boardOnline=true; refreshBoard();
+      document.getElementById('temp').textContent=o.temp;
+      document.getElementById('humi').textContent=o.humi;
+      document.getElementById('steps').textContent=o.steps;
+      document.getElementById('tempBar').style.width=Math.min(100,o.temp/50*100)+'%';
+      document.getElementById('humiBar').style.width=Math.min(100,o.humi)+'%';
+      document.getElementById('stepBar').style.width=Math.min(100,o.steps%100)+'%';
+      if(o.led!==undefined)document.getElementById('ledFlag').className=o.led?'on':'';
+      if(o.beep!==undefined)document.getElementById('beepFlag').className=o.beep?'on':'';
+      histT.push(o.temp);histH.push(o.humi);
+      if(histT.length>40){histT.shift();histH.shift();} draw();
+      log('DATA  ← '+payload,'up');
+    }catch(e){log('JSON 解析失败: '+payload,'err');}
+  }
+  else if(tp===activeTopics.status){
+    log('STATUS ← '+payload, payload==='online'?'sys':'err');
+    if(payload==='offline'){ boardOnline=false; lastDataAt=0; refreshBoard(); }
+  }
+  else if(tp===activeTopics.ack){
+    try{const o=JSON.parse(payload);
+      document.getElementById('lastAck').textContent='已执行: '+o.action;
+      log('ACK   ← '+o.action,'ack');
+    }catch(e){ log('ACK   ← '+payload,'ack'); }
+  }
+}
+
+function sendCmd(c){
+  if(!connected){log('Broker 未连接，命令未发送','err');return;}
+  const body=[...encStr(activeTopics.cmd),...new TextEncoder().encode(c)];
+  ws.send(pkt(0x30,body)); log('CMD   → '+activeTopics.cmd+' : '+c,'ack');
+}
+
+function draw(){
+  const c=document.getElementById('chart'),x=c.getContext('2d');
+  const W=c.width,H=c.height; x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(120,160,220,.13)';x.lineWidth=1;
+  for(let k=1;k<4;k++){const y=k*H/4;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();}
+  const series=(arr,color,glow,fill)=>{
+    if(arr.length<2)return;
+    const n=40, pts=arr.map((v,i)=>{
+      const px=arr.length>1?i/(n-1)*W:0;
+      const py=H-6-Math.min(1,Math.max(0,v/100))*H;
+      return [px,py];
+    });
+    const grad=x.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,fill); grad.addColorStop(1,'rgba(0,0,0,0)');
+    x.beginPath(); x.moveTo(pts[0][0],H);
+    pts.forEach(p=>x.lineTo(p[0],p[1]));
+    x.lineTo(pts[pts.length-1][0],H); x.closePath(); x.fillStyle=grad; x.fill();
+    x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));
+    x.strokeStyle=color; x.lineWidth=2; x.lineJoin='round'; x.lineCap='round';
+    x.shadowColor=glow; x.shadowBlur=8; x.stroke(); x.shadowBlur=0;
+    const last=pts[pts.length-1];
+    x.beginPath(); x.arc(last[0],last[1],3,0,Math.PI*2); x.fillStyle=color; x.fill();
+  };
+  /* 温度 0~50℃ 映射到画布高度 */
+  series(histT.map(v=>v*2),'#ffb454','rgba(255,180,84,.6)','rgba(255,180,84,.22)');
+  series(histH,'#35e0d6','rgba(53,224,214,.6)','rgba(53,224,214,.20)');
+}
+
+document.getElementById('btnConn').onclick=connect;
+document.getElementById('btnDisc').onclick=disconnect;
+
+/* 支持通过网址参数指定设备：?dev=bracelet01 */
+(function init(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('dev')) document.getElementById('dev').value=q.get('dev');
+  if(q.get('broker')) document.getElementById('url').value=q.get('broker');
+  log('页面就绪，自动连接公网 Broker…','sys');
+  connect();
+})();
+</script>
+</body>
+</html>

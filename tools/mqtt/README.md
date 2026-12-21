@@ -16,6 +16,24 @@ STM32 板子 ──USB串口──> 电脑网关 gateway.py ──MQTT──> br
 | `STEP:42` | 步数 |
 | 串口收到 `1/2/3/4` | LED 七色循环开 / LED 灭 / 蜂鸣器开 / 蜂鸣器停 |
 
+## 访问网址（电脑 / 手机都能看）
+
+**公网地址（任意网络，推荐）**：
+
+```
+https://smartband-dashboard.app.workbuddy.host/?sharecode=3SHCWTRBRE
+```
+
+电脑、手机流量/WiFi 均可打开，页面自动连接公网 Broker。`site/index.html` 是发布用的静态副本，
+修改 `dashboard.html` 后需要同步复制到 `site/index.html` 再重新发布。
+
+**局域网地址（同一 WiFi，本地调试）**：
+
+```
+电脑：http://127.0.0.1:8000/dashboard.html
+手机：http://172.26.126.206:8000/dashboard.html
+```
+
 ## 快速开始
 
 1. **插上板子**（USB 线接电脑），烧好现有固件 `Output/Hex_ZH.hex`。
@@ -42,7 +60,8 @@ STM32 板子 ──USB串口──> 电脑网关 gateway.py ──MQTT──> br
 | 文件 | 作用 |
 |---|---|
 | `gateway.py` | 读板子串口 → 发公网 Broker；订阅命令写回串口；带在线状态（遗嘱消息） |
-| `dashboard.html` | 网页看板（电脑/手机），自动连接公网 Broker 实时显示温湿度/步数，4 个按钮下发控制 |
+| `dashboard.html` | 网页看板（电脑/手机）：美化版仪表盘界面，两个状态灯（Broker 在线 / 开发板已连接/未连接），实时显示温湿度/步数/趋势，4 个按钮下发控制，断线 3 秒自动重连 |
+| `site/index.html` | 公网发布用的静态入口（`dashboard.html` 的副本） |
 | `serve.py` | 本机 HTTP 服务，把看板页面提供给手机（同一 WiFi） |
 | `run_all.py` | 一键启动网关 + HTTP 服务 + 浏览器 |
 | `virtual_device.py` | 虚拟设备，没板子时测试看板/链路 |
