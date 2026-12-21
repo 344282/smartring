@@ -33,6 +33,7 @@
 #define LCD_COLOR_GRAY    0x8410
 
 void ILI9341_Init(void);
+void ILI9341_SetDirection(uint8_t madctl);
 void ILI9341_Clear(uint16_t color);
 void ILI9341_DrawPixel(uint16_t x, uint16_t y, uint16_t color);
 void ILI9341_FillRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);

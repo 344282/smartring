@@ -215,6 +215,12 @@ void ILI9341_Clear(uint16_t color)
     ILI9341_FillRect(0, 0, LCD_WIDTH, LCD_HEIGHT, color);
 }
 
+void ILI9341_SetDirection(uint8_t madctl)
+{
+    LCD_WriteCmd(0x36);
+    LCD_WriteData(madctl);
+}
+
 void ILI9341_DrawChar(uint16_t x, uint16_t y, uint16_t unicode, uint16_t color, uint16_t bg)
 {
     const Font16x16_TypeDef *font = 0;
