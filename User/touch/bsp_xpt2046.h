@@ -14,7 +14,7 @@
 
 /* 触摸方向与屏幕显示的对应（MV=1需交换XY，MX=1需镜像X） */
 #define TP_SWAP_XY       1
-#define TP_MIRROR_X      1
+#define TP_MIRROR_X      0
 #define TP_MIRROR_Y      1
 
 extern uint16_t g_tpRawX;

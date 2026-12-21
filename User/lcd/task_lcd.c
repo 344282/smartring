@@ -154,9 +154,10 @@ static void LCD_HandleTouch(void)
     if (XPT2046_Read(&x, &y))
     {
         LCD_DebugTouch(x, y);
-        if ((y >= BTN_Y) && (y < BTN_Y + BTN_H))
+        /* 放宽判定：屏幕下半部分按左右半屏分区，避免精确按钮框点不中 */
+        if (y >= BTN_Y - 50)
         {
-            if ((x >= BTN1_X) && (x < BTN1_X + BTN1_W))
+            if (x < LCD_WIDTH / 2)
             {
                 if (s_page != PAGE_SENSOR)
                 {
@@ -164,7 +165,7 @@ static void LCD_HandleTouch(void)
                     s_needRedraw = 1;
                 }
             }
-            else if ((x >= BTN2_X) && (x < BTN2_X + BTN2_W))
+            else
             {
                 if (s_page != PAGE_CAT)
                 {
