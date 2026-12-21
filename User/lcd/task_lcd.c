@@ -49,7 +49,7 @@ static const uint16_t s_unit_c[] = {0x2103, 0};
 static const uint16_t s_unit_p[] = {0x0025, 0};
 static const uint16_t s_step[]  = {0x0053, 0x0054, 0x0045, 0x0050, 0xFF1A, 0}; /* STEP: */
 static const uint16_t s_btn1[]  = {0x6E29, 0x6E7F, 0x5EA6, 0};
-static const uint16_t s_btn2[]  = {0x5C0F, 0x732B, 0};
+static const uint16_t s_btn2[]  = {0x5207, 0x6362, 0}; /* 切换 */
 
 typedef enum
 {
