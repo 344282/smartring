@@ -35,7 +35,7 @@
           <bCustSvd>0</bCustSvd>
           <UseEnv>0</UseEnv>
           <BinPath></BinPath>
-          <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\User\touch;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
+          <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\User\touch;..\..\User\mpu6050;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
           <LibPath></LibPath>
           <RegisterFilePath></RegisterFilePath>
           <DBRegisterFilePath></DBRegisterFilePath>
@@ -369,7 +369,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F10X_HD, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\User\touch;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
+              <IncludePath>..\..\Libraries\CMSIS;..\..\User;..\..\Libraries\FWlib\inc;..\..\User\keyctrl;..\..\User\led;..\..\User\beep;..\..\User\usart;..\..\User\systick;..\..\User\dht11;..\..\User\lcd;..\..\User\touch;..\..\User\mpu6050;..\..\FreeRTOS;..\..\FreeRTOS\include;..\..\FreeRTOS\portable\RVDS\ARM_CM3;..\..\FreeRTOS\portable\MemMang;..\..\User\freertos;..\..\User\freertos\tasks</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -712,6 +712,26 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\touch\bsp_xpt2046.h</FilePath>
             </File>
+            <File>
+              <FileName>bsp_i2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\mpu6050\bsp_i2c.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_i2c.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\mpu6050\bsp_i2c.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_mpu6050.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\mpu6050\bsp_mpu6050.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_mpu6050.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\mpu6050\bsp_mpu6050.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -726,6 +746,16 @@
               <FileName>FreeRTOSConfig.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\..\User\freertos\FreeRTOSConfig.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_mpu6050.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\mpu6050\task_mpu6050.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_mpu6050.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\mpu6050\task_mpu6050.h</FilePath>
             </File>
           </Files>
         </Group>

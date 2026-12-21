@@ -23,11 +23,14 @@
 #define UI_BAR_BG       0x1107
 
 /* 卡片/数值位置 */
-#define TEMP_CARD_Y     52
-#define HUMI_CARD_Y     148
+#define TEMP_CARD_Y     48
+#define HUMI_CARD_Y     136
 #define CARD_X          8
 #define CARD_W          224
-#define CARD_H          88
+#define CARD_H          82
+#define STEP_CARD_Y     224
+#define STEP_CARD_H     22
+#define STEP_VAL_X      118
 #define DIGIT_X         40
 #define DIGIT_W         36
 #define DIGIT_H         48
@@ -44,6 +47,7 @@ static const uint16_t s_humi[]  = {0x6E7F, 0x5EA6, 0};
 static const uint16_t s_dht[]   = {0x0044, 0x0048, 0x0054, 0x0031, 0x0031, 0};
 static const uint16_t s_unit_c[] = {0x2103, 0};
 static const uint16_t s_unit_p[] = {0x0025, 0};
+static const uint16_t s_step[]  = {0x0053, 0x0054, 0x0045, 0x0050, 0xFF1A, 0}; /* STEP: */
 static const uint16_t s_btn1[]  = {0x6E29, 0x6E7F, 0x5EA6, 0};
 static const uint16_t s_btn2[]  = {0x5C0F, 0x732B, 0};
 
@@ -56,6 +60,7 @@ typedef enum
 static PageType s_page = PAGE_SENSOR;
 static uint8_t s_lastTemp;
 static uint8_t s_lastHumi;
+static uint32_t s_lastSteps;
 static uint8_t s_needRedraw;
 
 static uint8_t LCD_StrLen(const uint16_t *s)
@@ -121,35 +126,87 @@ static uint16_t LCD_DrawBigValue(uint16_t y, uint8_t value,
     return x + 2;
 }
 
+static void LCD_DrawFootIcon(uint16_t x, uint16_t y, uint16_t color)
+{
+    ILI9341_FillRect(x + 2, y, 6, 4, color);
+    ILI9341_FillRect(x, y + 4, 10, 5, color);
+    ILI9341_FillRect(x + 2, y + 9, 6, 3, color);
+}
+
+/* 步数最多显示 5 位，用普通 16x16 字符绘制 */
+static void LCD_DrawStepValue(uint32_t steps)
+{
+    uint8_t digits[5];
+    uint8_t n = 0;
+    uint8_t i;
+    uint16_t x = STEP_VAL_X;
+    uint16_t ch[2];
+
+    ILI9341_FillRect(STEP_VAL_X, STEP_CARD_Y + 3, 88, 16, UI_PANEL);
+
+    if (steps == 0)
+    {
+        digits[n++] = 0;
+    }
+    else
+    {
+        while ((steps > 0) && (n < 5))
+        {
+            digits[n++] = (uint8_t)(steps % 10);
+            steps /= 10;
+        }
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        ch[0] = (uint16_t)('0' + digits[n - 1 - i]);
+        ch[1] = 0;
+        ILI9341_ShowString(x, STEP_CARD_Y + 3, ch, LCD_COLOR_GREEN, UI_PANEL);
+        x += 16;
+    }
+}
+
 static void LCD_UpdateSensorValues(void)
 {
     uint16_t unitX;
+    uint8_t changed;
 
-    if ((s_page != PAGE_SENSOR) || !g_dht11Data.valid)
+    if (s_page != PAGE_SENSOR)
     {
         return;
     }
-    if ((s_lastTemp == g_dht11Data.temp) && (s_lastHumi == g_dht11Data.humi))
+
+    changed = 0;
+    if (g_dht11Data.valid &&
+        ((s_lastTemp != g_dht11Data.temp) || (s_lastHumi != g_dht11Data.humi)))
     {
-        return;
+        s_lastTemp = g_dht11Data.temp;
+        s_lastHumi = g_dht11Data.humi;
+        changed = 1;
     }
 
-    s_lastTemp = g_dht11Data.temp;
-    s_lastHumi = g_dht11Data.humi;
+    if (changed)
+    {
+        unitX = LCD_DrawBigValue(TEMP_CARD_Y + 24, s_lastTemp,
+                                 LCD_COLOR_YELLOW, UI_DIM_ORANGE);
+        ILI9341_ShowString(unitX, TEMP_CARD_Y + 36, s_unit_c,
+                           LCD_COLOR_YELLOW, UI_PANEL);
+        ILI9341_DrawProgressBar(BAR_X, TEMP_CARD_Y + 74, BAR_W, BAR_H,
+                                s_lastTemp * 2, LCD_COLOR_YELLOW, UI_BAR_BG);
 
-    unitX = LCD_DrawBigValue(TEMP_CARD_Y + 26, s_lastTemp,
-                             LCD_COLOR_YELLOW, UI_DIM_ORANGE);
-    ILI9341_ShowString(unitX, TEMP_CARD_Y + 38, s_unit_c,
-                       LCD_COLOR_YELLOW, UI_PANEL);
-    ILI9341_DrawProgressBar(BAR_X, TEMP_CARD_Y + 76, BAR_W, BAR_H,
-                            s_lastTemp * 2, LCD_COLOR_YELLOW, UI_BAR_BG);
+        unitX = LCD_DrawBigValue(HUMI_CARD_Y + 24, s_lastHumi,
+                                 LCD_COLOR_CYAN, UI_DIM_BLUE);
+        ILI9341_ShowString(unitX, HUMI_CARD_Y + 36, s_unit_p,
+                           LCD_COLOR_CYAN, UI_PANEL);
+        ILI9341_DrawProgressBar(BAR_X, HUMI_CARD_Y + 74, BAR_W, BAR_H,
+                                s_lastHumi, LCD_COLOR_CYAN, UI_BAR_BG);
+    }
 
-    unitX = LCD_DrawBigValue(HUMI_CARD_Y + 26, s_lastHumi,
-                             LCD_COLOR_CYAN, UI_DIM_BLUE);
-    ILI9341_ShowString(unitX, HUMI_CARD_Y + 38, s_unit_p,
-                       LCD_COLOR_CYAN, UI_PANEL);
-    ILI9341_DrawProgressBar(BAR_X, HUMI_CARD_Y + 76, BAR_W, BAR_H,
-                            s_lastHumi, LCD_COLOR_CYAN, UI_BAR_BG);
+    if (s_lastSteps != g_stepCount)
+    {
+        s_lastSteps = g_stepCount;
+        LCD_DrawStepValue(s_lastSteps);
+    }
 }
 
 static void LCD_DrawButton(uint16_t x, uint16_t w, const uint16_t *text,
@@ -191,15 +248,22 @@ static void LCD_DrawSensorPage(void)
     LCD_DrawCard(TEMP_CARD_Y, LCD_COLOR_CYAN);
     LCD_DrawThermometerIcon(TEMP_CARD_Y + 8, LCD_COLOR_YELLOW);
     ILI9341_ShowString(32, TEMP_CARD_Y + 8, s_temp, LCD_COLOR_CYAN, UI_PANEL);
-    ILI9341_FillRect(BAR_X, TEMP_CARD_Y + 76, BAR_W, BAR_H, UI_BAR_BG);
+    ILI9341_FillRect(BAR_X, TEMP_CARD_Y + 74, BAR_W, BAR_H, UI_BAR_BG);
 
     LCD_DrawCard(HUMI_CARD_Y, 0x2A7F);
     LCD_DrawDropIcon(HUMI_CARD_Y + 8, LCD_COLOR_CYAN);
     ILI9341_ShowString(32, HUMI_CARD_Y + 8, s_humi, LCD_COLOR_CYAN, UI_PANEL);
-    ILI9341_FillRect(BAR_X, HUMI_CARD_Y + 76, BAR_W, BAR_H, UI_BAR_BG);
+    ILI9341_FillRect(BAR_X, HUMI_CARD_Y + 74, BAR_W, BAR_H, UI_BAR_BG);
+
+    /* 步数横条 */
+    ILI9341_FillRect(CARD_X, STEP_CARD_Y, CARD_W, STEP_CARD_H, UI_PANEL);
+    ILI9341_DrawRect(CARD_X, STEP_CARD_Y, CARD_W, STEP_CARD_H, 2, LCD_COLOR_GREEN);
+    ILI9341_ShowString(18, STEP_CARD_Y + 3, s_step, LCD_COLOR_GREEN, UI_PANEL);
+    LCD_DrawFootIcon(206, STEP_CARD_Y + 4, LCD_COLOR_GREEN);
 
     s_lastTemp = 0xFF;
     s_lastHumi = 0xFF;
+    s_lastSteps = 0xFFFFFFFFUL;
 }
 
 static void LCD_DrawCatPage(void)

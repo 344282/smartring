@@ -12,6 +12,7 @@
 #include "task_key.h"
 #include "task_usart.h"
 #include "task_dht11.h"
+#include "task_mpu6050.h"
 #include "task_lcd.h"
 
 #define STACK_SIZE     256
@@ -21,6 +22,7 @@
 #define TASK_KEY_PRIO  ( tskIDLE_PRIORITY + 3 )
 #define TASK_UART_PRIO ( tskIDLE_PRIORITY + 3 )
 #define TASK_DHT_PRIO  ( tskIDLE_PRIORITY + 2 )
+#define TASK_MPU_PRIO  ( tskIDLE_PRIORITY + 2 )
 #define TASK_LCD_PRIO  ( tskIDLE_PRIORITY + 2 )
 
 int main(void)
@@ -38,13 +40,14 @@ int main(void)
     g_uartMutex = xSemaphoreCreateMutex();
 
     USART1_SendString("reset\r\n");
-    USART1_SendString("FreeRTOS Ready TP-v4\r\n");
+    USART1_SendString("FreeRTOS Ready STEP-v1\r\n");
 
     xTaskCreate(Task_LED,   "LED",   STACK_SIZE, NULL, TASK_LED_PRIO,  NULL);
     xTaskCreate(Task_BEEP,  "BEEP",  STACK_SIZE, NULL, TASK_BEEP_PRIO, NULL);
     xTaskCreate(Task_KEY,   "KEY",   STACK_SIZE, NULL, TASK_KEY_PRIO,  NULL);
     xTaskCreate(Task_USART, "UART",  STACK_SIZE, NULL, TASK_UART_PRIO, NULL);
     xTaskCreate(Task_DHT11, "DHT11", STACK_SIZE, NULL, TASK_DHT_PRIO,  NULL);
+    xTaskCreate(Task_MPU6050, "MPU", STACK_SIZE, NULL, TASK_MPU_PRIO, NULL);
     xTaskCreate(Task_LCD,   "LCD",   LCD_STACK_SIZE, NULL, TASK_LCD_PRIO, NULL);
 
     vTaskStartScheduler();

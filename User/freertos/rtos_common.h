@@ -18,6 +18,7 @@ typedef struct
 extern EventGroupHandle_t g_events;
 extern SemaphoreHandle_t  g_uartMutex;
 extern DHT11_Data_TypeDef g_dht11Data;
+extern volatile uint32_t  g_stepCount;
 
 void RTOS_UART_SendByte(char ch);
 void RTOS_UART_SendString(const char *str);
