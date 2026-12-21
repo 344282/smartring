@@ -123,7 +123,7 @@ static void LCD_RegInit(void)
     LCD_WriteData(0xBE);
 
     LCD_WriteCmd(0x36);
-    LCD_WriteData(0x28);
+    LCD_WriteData(LCD_MADCTL);
 
     LCD_WriteCmd(0x3A);
     LCD_WriteData(0x55);
@@ -169,15 +169,15 @@ void ILI9341_Init(void)
     ILI9341_Clear(LCD_COLOR_BLACK);
 }
 
-static void LCD_SetCursor(uint16_t x, uint16_t y)
+static void LCD_SetWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
 {
     LCD_WriteCmd(0x2A);
     LCD_WriteData(x >> 8); LCD_WriteData(x & 0xFF);
-    LCD_WriteData(x >> 8); LCD_WriteData(x & 0xFF);
+    LCD_WriteData((x + w - 1) >> 8); LCD_WriteData((x + w - 1) & 0xFF);
 
     LCD_WriteCmd(0x2B);
     LCD_WriteData(y >> 8); LCD_WriteData(y & 0xFF);
-    LCD_WriteData(y >> 8); LCD_WriteData(y & 0xFF);
+    LCD_WriteData((y + h - 1) >> 8); LCD_WriteData((y + h - 1) & 0xFF);
 }
 
 void ILI9341_DrawPixel(uint16_t x, uint16_t y, uint16_t color)
@@ -186,7 +186,7 @@ void ILI9341_DrawPixel(uint16_t x, uint16_t y, uint16_t color)
     {
         return;
     }
-    LCD_SetCursor(x, y);
+    LCD_SetWindow(x, y, 1, 1);
     LCD_WriteCmd(0x2C);
     LCD_WriteData(color);
 }
@@ -201,7 +201,7 @@ void ILI9341_FillRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t c
         return;
     }
 
-    LCD_SetCursor(x, y);
+    LCD_SetWindow(x, y, w, h);
     LCD_WriteCmd(0x2C);
     total = (uint32_t)w * h;
     for (i = 0; i < total; i++)
@@ -236,7 +236,7 @@ void ILI9341_DrawChar(uint16_t x, uint16_t y, uint16_t unicode, uint16_t color, 
         return;
     }
 
-    LCD_SetCursor(x, y);
+    LCD_SetWindow(x, y, 16, 16);
     LCD_WriteCmd(0x2C);
     for (row = 0; row < 16; row++)
     {
