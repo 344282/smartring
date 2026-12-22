@@ -40,12 +40,13 @@ broker.emqx.io:1883
 1. 电脑装 **Arduino IDE**（1.8.x 或 2.x）。
 2. Arduino IDE → 开发板管理器安装 **esp8266** 开发板包（Boards Manager 搜索 `esp8266` by ESP8266 Community）。
 3. 库管理器安装 **PubSubClient**（Nick O'Leary）。
-4. 打开 `smartband_esp8266/smartband_esp8266.ino`，把顶部两行改掉：
+4. 打开 `smartband_esp8266/smartband_esp8266.ino`，在**同目录**创建 `wifi_config.h`（可复制 `wifi_config.h.example` 改名），填入 2.4GHz WiFi/热点信息：
    ```cpp
    #define WIFI_SSID       "你的WiFi名"
    #define WIFI_PASSWORD   "你的WiFi密码"
    ```
-   热点名/密码注意大小写；`DEVICE_ID` 默认 `bracelet01`（要和看板里的设备 ID 一致）。
+   `wifi_config.h` 已加入 `.gitignore`，密码不会提交到 GitHub；若该文件不存在，`.ino` 会回退到占位符并在日志打印 WARN。
+   热点名/密码注意大小写；`DEVICE_ID` 在 `.ino` 中默认 `bracelet01`（要和看板里的设备 ID 一致）。
 
 ### 3.2 接线进入下载模式
 

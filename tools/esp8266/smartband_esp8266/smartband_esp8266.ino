@@ -20,8 +20,21 @@
 #include <PubSubClient.h>
 
 /* ==================== 1. 可配置参数 ==================== */
-#define WIFI_SSID       "666 4"              /* 改成你的 WiFi / 手机热点名称 */
-#define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD" /* 改成你的 WiFi 密码 */
+/* WiFi 配置放在同目录 wifi_config.h（已加入 .gitignore，密码不会提交到 GitHub）
+ * 复制 wifi_config.h.example 为 wifi_config.h 并填入自己的 2.4GHz WiFi 名称/密码；
+ * 若文件不存在则使用下面的占位符（连不上 WiFi，日志会提示 WARN）。 */
+#if defined(__has_include)
+#if __has_include("wifi_config.h")
+#include "wifi_config.h"
+#endif
+#endif
+#ifndef WIFI_SSID
+#define WIFI_SSID       "YOUR_WIFI_SSID"
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD"
+#endif
+
 #define MQTT_HOST       "broker.emqx.io"
 #define MQTT_PORT       1883
 #define DEVICE_ID       "bracelet01"         /* 看板默认订阅的设备 ID */

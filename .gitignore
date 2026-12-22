@@ -70,3 +70,5 @@ ehthumbs.db
 # Python
 __pycache__/
 *.pyc
+# ESP8266 local WiFi credentials
+tools/esp8266/smartband_esp8266/wifi_config.h
