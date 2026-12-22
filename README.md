@@ -301,7 +301,8 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 | 方向 | 内容 | 说明 |
 |---|---|---|
 | STM32 → ESP | `D,<temp>,<humi>,<steps>\r\n` | 每 2s 一帧（DHT11 数据有效时），ESP 转成 JSON 发布 `.../data` |
-| ESP → STM32 | `1` / `2` / `3` / `4` | 云端 `.../cmd` 原样转发：LED 开、LED 灭、蜂鸣器开、蜂鸣器停 |
+| ESP → STM32 | `C,<1-4>\r\n` | 云端 `.../cmd` 下发命令：1=LED 开、2=LED 灭、3=蜂鸣器开、4=蜂鸣器停 |
+| ESP → STM32 | `L,<text>\r\n` | WiFi/MQTT 调试日志，STM32 转发到 USART1 显示为 `ESP: <text>` |
 | ESP → Broker | `status` = `online`/`offline`（遗嘱），`ack` = `{"cmd":..,"action":..}` | 看板用在线灯与 ACK 日志 |
 
 ## 备注

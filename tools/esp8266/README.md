@@ -91,9 +91,16 @@ Arduino IDE 选择：
 3. 看板顶部 **开发板** 指示灯 9 秒内变绿、温湿度/步数刷新 → ESP8266 链路成功。
 4. 点看板上的 LED / 蜂鸣器按钮，板子执行，且看板日志出现 `ACK ← ...`。
 
-串口（USART1，野火调试助手）调试信息：
-- 启动应看到 `ESP8266 Task Start`
-- 云端下发命令时看到 `ESP CMD:1`（或 2/3/4）
+串口（USART1/COM4，115200，野火调试助手）调试信息（ESP8266 日志已通过 STM32 转发，前缀 `ESP: `）：
+- 启动：`ESP8266 Task Start`
+- WiFi 连上：`ESP: [WiFi] connected IP=192.168.x.x RSSI=-55dBm`
+- WiFi 断开：`ESP: [WiFi] disconnected status=...`（随后每 5s 自动重连）
+- MQTT 连上：`ESP: [MQTT] connected broker.emqx.io:1883 topic=smartband/bracelet01/#`
+- MQTT 失败：`ESP: [MQTT] connect failed rc=...`（最多 10s 一条）
+- 定时心跳：`ESP: [STAT] WiFi=OK IP=... RSSI=..dBm MQTT=OK`（每 10s 一条，掉线时显示 `WiFi=DOWN`）
+- 云端命令：`ESP CMD:1`（点击看板按钮时才出现一次，同时 ESP 会打印 `ESP: [CMD] cloud -> STM32 : 1`）
+
+> 如果没烧录 MQTT 固件（模组仍在出厂 AT 固件），串口里会看到**每 2 秒固定出现** `ESP CMD:2/1`，那是 AT 固件把 STM32 发的 `D,28,7,10` 数据帧原样回显、其中数字被旧解析逻辑误判。新版解析要求整行匹配 `C,<数字>`，回显不会再被当成命令；同时看板设备灯不会变绿、Broker 上只有 `status=offline`。
 
 ## 5. 常见问题
 

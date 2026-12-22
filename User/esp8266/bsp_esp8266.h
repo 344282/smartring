@@ -33,7 +33,7 @@
 #define ESP8266_BAUDRATE      115200
 #define ESP8266_IRQn          USART3_IRQn
 
-#define ESP8266_RX_BUF_SIZE   128
+#define ESP8266_RX_BUF_SIZE   256
 
 /*==================== 对外函数声明 ====================*/
 void ESP8266_GPIO_Config(void);            /* PB8(EN)/PB9(RST) 推挽输出 */

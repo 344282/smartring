@@ -228,4 +228,5 @@ void loop() {
 ## 10. 本次状态
 
 - 2026-12-22：已按本方案落地实现两端代码——STM32 `User/esp8266/bsp_esp8266.c/.h` + `task_esp8266.c/.h`（USART3 + PB8 EN/PB9 RST），ESP8266 固件 `tools/esp8266/smartband_esp8266/smartband_esp8266.ino`；接线/烧录/验证见 `tools/esp8266/README.md`。
+- 2026-12-22 调试增强：ESP8266 固件通过 `L,<text>` 帧输出 WiFi/MQTT 连接状态（连接/断开/失败/每 10s 状态/云端命令），STM32 行缓冲解析并转发到 USART1 显示为 `ESP: <text>`；控制命令改为带帧头 `C,<1-4>`，避免日志数字被误触发。USART3 接收环形缓冲扩至 256 字节。
 - 早期版本只输出方案文档；现保留 `tools/mqtt/gateway.py` 作为 USB 串口备用通道，使用 ESP8266 时关闭网关即可。
