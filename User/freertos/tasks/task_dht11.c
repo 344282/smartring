@@ -15,6 +15,9 @@ void Task_DHT11(void *pvParameters)
     (void)pvParameters;
     RTOS_UART_SendString("DHT11 Task Start\r\n");
 
+    /* DHT11 上电需约 1s 稳定，首次读取前等待，避免上电报 Error:1 */
+    vTaskDelay(pdMS_TO_TICKS(1000));
+
     for (;;)
     {
         taskENTER_CRITICAL();

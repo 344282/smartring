@@ -45,6 +45,14 @@ static void MPU6050_SendU32(uint32_t value)
     }
 }
 
+static void MPU6050_SendHexByte(uint8_t value)
+{
+    static const char hex[] = "0123456789ABCDEF";
+
+    RTOS_UART_SendByte(hex[(value >> 4) & 0x0F]);
+    RTOS_UART_SendByte(hex[value & 0x0F]);
+}
+
 static void Step_AddOne(void)
 {
     TickType_t now = xTaskGetTickCount();
@@ -70,17 +78,9 @@ void Task_MPU6050(void *pvParameters)
     int32_t qz;
     uint32_t sum;
     TickType_t now;
+    uint8_t mpuReady = 0;
 
     (void)pvParameters;
-
-    if (MPU6050_Init() != 0)
-    {
-        RTOS_UART_SendString("MPU6050 Init FAIL\r\n");
-    }
-    else
-    {
-        RTOS_UART_SendString("MPU6050 Ready\r\n");
-    }
 
     s_active = 0;
     s_activeTick = 0;
@@ -88,6 +88,24 @@ void Task_MPU6050(void *pvParameters)
 
     for (;;)
     {
+        /* 初始化失败时打印真实 WHO_AM_I 并每 3 秒重试，便于判断接触不良/芯片型号 */
+        if (mpuReady == 0)
+        {
+            if (MPU6050_Init() == 0)
+            {
+                mpuReady = 1;
+                RTOS_UART_SendString("MPU6050 Ready\r\n");
+            }
+            else
+            {
+                RTOS_UART_SendString("MPU6050 Init FAIL, ID=0x");
+                MPU6050_SendHexByte(MPU6050_ReadID());
+                RTOS_UART_SendString("\r\n");
+                vTaskDelay(pdMS_TO_TICKS(3000));
+                continue;
+            }
+        }
+
         if (MPU6050_ReadAccel(&ax, &ay, &az) == 0)
         {
             /* 右移 2 位后再平方，保证三轴平方和不超过 uint32 范围 */

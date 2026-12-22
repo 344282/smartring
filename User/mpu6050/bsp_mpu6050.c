@@ -83,9 +83,10 @@ uint8_t MPU6050_Init(void)
     MPU6050_WriteReg(MPU6050_REG_ACCEL_CONFIG, 0x00); /* ±2g，16384 LSB/g */
 
     id = MPU6050_ReadID();
-    if (id != MPU6050_ADDR)
+    /* 0x68=MPU6050；0x70/0x71/0x72=MPU6500/MPU9250 兼容芯片（加速度寄存器兼容） */
+    if ((id != 0x68) && (id != 0x70) && (id != 0x71) && (id != 0x72))
     {
-        return 1;                      /* WHO_AM_I 校验失败（接线/I2C 时序问题） */
+        return 1;                      /* WHO_AM_I 校验失败（接线/I2C 时序/芯片型号不符） */
     }
     return 0;
 }
