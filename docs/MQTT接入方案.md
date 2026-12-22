@@ -234,4 +234,4 @@ void loop() {
   - 新增 `User/esp8266/esp_at.c/.h`（AT 驱动）、重写 `task_esp8266.c/.h`；`bsp_esp8266` 环形缓冲 512 字节并加 `ESP8266_RxClear()`；`User/esp8266/wifi_config.h` 存 WiFi 凭据（已 gitignore，模板 `wifi_config.h.example`）。
   - 与 Arduino 固件方案互斥：AT 模式下不要给 ESP8266 烧 `.ino`；`tools/esp8266/` 的 `.ino`/烧录说明保留为可选方案。
   - 两个 Keil 工程均编译通过 0 Error / 0 Warning（`Output/Hex_ZH.hex` 更新，内嵌 SSID=666 与密码）。需要重新烧录 STM32 后观察串口 `ESP: [AT]/[WiFi]/[TCP]/[MQTT]` 日志验证。
-- 早期版本只输出方案文档；现保留 `tools/mqtt/gateway.py` 作为 USB 串口备用通道，使用 ESP8266 时关闭网关即可。
+- 早期版本只输出方案文档；原 USB 串口电脑网关脚本（`gateway.py`/`run_all.py`）已于 2026-12-22 删除，当前统一使用板载 ESP8266 AT 直连方案（`User/esp8266/esp_at.c/.h` + `task_esp8266.c`），电脑无需运行网关。

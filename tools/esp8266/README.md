@@ -21,7 +21,7 @@ broker.emqx.io:1883
 手机/电脑看板（WebSocket 直连 Broker）
 ```
 
-接上 ESP8266 后，**电脑上的 `gateway.py` 就不需要运行了**（否则同一个主题会有两份数据，互相覆盖）。看板 `serve.py` 可继续用于局域网打开页面，公网地址始终可用。
+当前采用 **AT 直连模式**：STM32 直接通过 USART3 驱动板载 ESP8266 出厂 AT 固件联网，**电脑不需要运行任何网关脚本**。看板直接使用公网地址即可；也可用 `serve.py` 局域网打开页面。
 
 ## 2. 板载接线（野火指南者）
 
@@ -105,7 +105,7 @@ Arduino IDE 选择：
 - 云端命令：`ESP CMD:1`（点击看板按钮时才出现一次）
 - 重连：每 20s 发一次 MQTT PING；8s 无响应或 TCP 异常会自动硬复位 ESP8266 重新连 WiFi/TCP/MQTT
 
-> 若 ESP8266 仍在出厂 AT 固件且已验证可响应 AT，看板“开发板”灯变绿需要：WiFi 热点为 **2.4GHz** 且 SSID/密码与 `User/esp8266/wifi_config.h` 一致、手机热点有移动数据、电脑上的 `gateway.py` 已关闭（避免重复发布）。
+> 看板“开发板”灯变绿需要：WiFi 热点为 **2.4GHz** 且 SSID/密码与 `User/esp8266/wifi_config.h` 一致、手机热点有移动数据、串口出现 `[WiFi] connected` / `[TCP] connected` / `[MQTT] connected`。
 
 ## 5. 常见问题
 
@@ -115,8 +115,8 @@ Arduino IDE 选择：
 | 热点是 5GHz | ESP8266 只支持 **2.4GHz WiFi**，把手机热点设为 2.4GHz 或开启“最大兼容性” |
 | `ESP CMD:` 没打印 | ESP 没连上 Broker 或没订阅 cmd；检查 WiFi 密码、主题/设备 ID 是否和看板一致 |
 | 数据刷一次就不动 | 供电不足导致 ESP 重启，换 USB 口/线，或给模组 3V3 加电容 |
-| 手机看板收不到但串口正常 | 看板设备 ID 与固件 `DEVICE_ID` 不一致；或电脑 `gateway.py` 还在跑（关掉它） |
+| 手机看板收不到但串口正常 | 看板设备 ID 与固件 `DEVICE_ID` 不一致；或电脑/手机当前没有外网连接 |
 
-## 6. 备选方案（不刷模组时）
+## 6. 当前采用的方案（AT 直连）
 
-若板载模组无法烧录，可保留野火出厂 AT 固件，改为在 STM32 里实现 AT 联网 + MQTT 报文（不刷 ESP8266）。届时把 `task_esp8266.c` 里的数据帧逻辑替换为 STM32 端 MQTT 客户端实现即可，看板与主题不变。
+当前固件不需要给 ESP8266 烧录：STM32 通过 USART3 直接发送 AT 指令完成联网，并在 STM32 内实现轻量 MQTT 客户端（上报 data、订阅 cmd、回 ACK、LWT 上下线）。串口日志见第 4 节，看板与主题不变。Arduino `.ino` 与烧录步骤仅保留作为后备参考，与 AT 直连模式互斥，不要同时使用。

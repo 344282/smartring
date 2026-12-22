@@ -221,7 +221,7 @@
     </div>
     <div>
       <div class="b-title" id="bannerTitle">开发板未连接</div>
-      <div class="b-desc" id="bannerDesc">请用 USB 线将开发板接到电脑并运行网关脚本，数据每 2 秒实时上传</div>
+      <div class="b-desc" id="bannerDesc">请确认开发板已上电并连上 2.4GHz WiFi 热点，数据每 2 秒实时上传</div>
     </div>
   </div>
 
@@ -345,7 +345,7 @@ function setBoardUI(on,ageTxt){
   document.getElementById('bannerTitle').textContent=on?('开发板已连接'+(ageTxt?' · '+ageTxt:'')):'开发板未连接';
   document.getElementById('bannerDesc').textContent=on
     ?'数据实时上传中，可通过下方按钮远程控制 LED 与蜂鸣器'
-    :'请用 USB 线将开发板接到电脑并运行网关脚本，数据每 2 秒实时上传';
+    :'请确认开发板已上电并连上 2.4GHz WiFi 热点，数据每 2 秒实时上传';
 }
 function resetData(){
   ['temp','humi','steps'].forEach(id=>document.getElementById(id).textContent='--');

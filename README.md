@@ -279,17 +279,13 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 
 ## MQTT 实时看板（`tools/mqtt/`）
 
-两条上网路径任选其一，**主题、JSON、看板完全一致**：
-
-1. **板载 ESP8266 直接联网（当前默认，推荐，脱机）**：不拆跳帽、不烧 ESP8266。STM32 通过 USART3 直接驱动模组出厂 AT 固件连 2.4GHz WiFi 和 `broker.emqx.io:1883`，并内置轻量 MQTT 客户端（上报温湿度/步数、订阅命令、ACK、LWT）。STM32 关键词：`AT+CWMODE=1`→`AT+CWJAP`→`AT+CIPMODE=1`→`AT+CIPSTART`→`AT+CIPSEND`，之后透传 MQTT 报文。WiFi 凭据放在本地 `User/esp8266/wifi_config.h`（已 gitignore，参考 `wifi_config.h.example`）。说明见 `tools/esp8266/README.md`。
-2. **USB 串口 + 电脑网关（备用）**：板子 USB 接电脑，`gateway.py` 把串口数据转发到 Broker。使用板载联网时请关闭 `gateway.py`，避免同一主题重复发布；ESP8266 采用 AT 直连模式时不能再给它烧 Arduino 固件（两者互斥）。
+**板载 ESP8266 直接联网（当前方案，脱机运行，电脑无需运行任何网关脚本）**：不拆跳帽、不烧 ESP8266。STM32 通过 USART3 直接驱动模组出厂 AT 固件连 2.4GHz WiFi 和 `broker.emqx.io:1883`，并内置轻量 MQTT 客户端（上报温湿度/步数、订阅命令、ACK、LWT）。STM32 关键词：`AT+CWMODE=1`→`AT+CWJAP`→`AT+CIPMODE=1`→`AT+CIPSTART`→`AT+CIPSEND`，之后透传 MQTT 报文。WiFi 凭据放在本地 `User/esp8266/wifi_config.h`（已 gitignore，参考 `wifi_config.h.example`）。说明见 `tools/esp8266/README.md`。早期 USB 串口 + 电脑网关（`gateway.py`/`run_all.py`）方案已删除。
 
 | 文件 | 说明 |
 |---|---|
-| `gateway.py` | 读板子串口（`DHT11 Temp:..` / `STEP:..`），发到 `smartband/bracelet01/data`；订阅 `.../cmd` 把 1/2/3/4 写回串口控制 LED/蜂鸣器，并回 ack |
 | `dashboard.html` | 单文件网页看板（零依赖），显示温度/湿度/步数与趋势图，区分 Broker 连接与设备在线状态 |
-| `serve.py` | 本机 HTTP 服务，供手机通过局域网访问看板 |
-| `run_all.py` | 一键启动网关 + HTTP 服务并打开浏览器 |
+| `site/index.html` | 公网发布用静态副本（与 `dashboard.html` 保持同步） |
+| `serve.py` | 本机 HTTP 服务，可选：供电脑/手机通过局域网查看看板 |
 | `virtual_device.py` | 无板子时模拟设备数据，用于测试看板 |
 
 - Broker：`broker.emqx.io`（TCP 1883 / WebSocket `wss://broker.emqx.io:8084/mqtt`）
