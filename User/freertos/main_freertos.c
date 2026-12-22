@@ -14,6 +14,8 @@
 #include "task_dht11.h"
 #include "task_mpu6050.h"
 #include "task_lcd.h"
+#include "bsp_esp8266.h"
+#include "task_esp8266.h"
 
 #define STACK_SIZE     256
 #define LCD_STACK_SIZE 512
@@ -24,6 +26,7 @@
 #define TASK_DHT_PRIO  ( tskIDLE_PRIORITY + 2 )
 #define TASK_MPU_PRIO  ( tskIDLE_PRIORITY + 2 )
 #define TASK_LCD_PRIO  ( tskIDLE_PRIORITY + 2 )
+#define TASK_ESP_PRIO  ( tskIDLE_PRIORITY + 2 )
 
 int main(void)
 {
@@ -35,6 +38,8 @@ int main(void)
     RGBLED_GPIO_Config();
     BUZZER_GPIO_Config();
     DHT11_Init();
+    ESP8266_GPIO_Config();
+    ESP8266_USART_Config();
 
     g_events    = xEventGroupCreate();
     g_uartMutex = xSemaphoreCreateMutex();
@@ -49,6 +54,7 @@ int main(void)
     xTaskCreate(Task_DHT11, "DHT11", STACK_SIZE, NULL, TASK_DHT_PRIO,  NULL);
     xTaskCreate(Task_MPU6050, "MPU", STACK_SIZE, NULL, TASK_MPU_PRIO, NULL);
     xTaskCreate(Task_LCD,   "LCD",   LCD_STACK_SIZE, NULL, TASK_LCD_PRIO, NULL);
+    xTaskCreate(Task_ESP8266, "ESP8266", STACK_SIZE, NULL, TASK_ESP_PRIO, NULL);
 
     vTaskStartScheduler();
 

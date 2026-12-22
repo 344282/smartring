@@ -227,5 +227,5 @@ void loop() {
 
 ## 10. 本次状态
 
-- 本次只输出方案文档，**未改动任何代码**，工程和固件保持现状。
-- 硬件到货并确认后，按第 7 节实施 STM32 端改造，第 6 节烧录 ESP8266，第 8 节验证。
+- 2026-12-22：已按本方案落地实现两端代码——STM32 `User/esp8266/bsp_esp8266.c/.h` + `task_esp8266.c/.h`（USART3 + PB8 EN/PB9 RST），ESP8266 固件 `tools/esp8266/smartband_esp8266/smartband_esp8266.ino`；接线/烧录/验证见 `tools/esp8266/README.md`。
+- 早期版本只输出方案文档；现保留 `tools/mqtt/gateway.py` 作为 USB 串口备用通道，使用 ESP8266 时关闭网关即可。

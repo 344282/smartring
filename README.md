@@ -65,6 +65,9 @@ Demo_Code/
 │       ├── bsp_i2c.c/.h          PB13=SCL / PB12=SDA，开漏 SDA + 模块上拉
 │       ├── bsp_mpu6050.c/.h      WHO_AM_I 校验、±2g 加速度原始值读取
 │       └── task_mpu6050.c/.h     20ms 采样、加速度平方和阈值计步、串口 STEP 输出
+│   ├── esp8266/                  【WiFi模块】板载 ESP8266 联网（USART3）
+│   │   ├── bsp_esp8266.c/.h      PB10/PB11 USART3 115200 + PB8(EN)/PB9(RST) 控制（野火指南者板载）
+│   │   └── task_esp8266.c/.h     每 2s 发 "D,temp,humi,steps"，接收 1~4 命令控制 LED/蜂鸣器
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -274,7 +277,10 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 
 ## MQTT 实时看板（`tools/mqtt/`）
 
-板子通过 USB 串口接电脑，电脑上的网关把串口数据转发到公网 MQTT Broker，电脑/手机浏览器通过 WebSocket 订阅看板，实现互联网实时查看与控制。
+两条上网路径任选其一，**主题、JSON、看板完全一致**：
+
+1. **板载 ESP8266 直接联网（推荐，脱机）**：`User/esp8266/` 通过 USART3 驱动板载 ESP8266，ESP8266 跑 `tools/esp8266/smartband_esp8266/smartband_esp8266.ino`（Arduino + PubSubClient）直连公网 Broker。烧录与接线见 `tools/esp8266/README.md`。
+2. **USB 串口 + 电脑网关（备用）**：板子 USB 接电脑，`gateway.py` 把串口数据转发到 Broker。使用 ESP8266 时请关闭 `gateway.py`，避免同一主题重复发布。
 
 | 文件 | 说明 |
 |---|---|
@@ -286,10 +292,17 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 
 - Broker：`broker.emqx.io`（TCP 1883 / WebSocket `wss://broker.emqx.io:8084/mqtt`）
 - 在线看板（电脑/手机）：`https://smartband-dashboard.app.workbuddy.host/?sharecode=3SHCWTRBRE`
-- 局域网看板：`http://172.26.126.206:8000/dashboard.html`（手机与电脑同一 WiFi）
+- 局域网看板：`http://<电脑当前IP>:8000/dashboard.html`（手机与电脑同一 WiFi；电脑 IP 随网络变化，以 `serve.py` 打印为准）
 - 主题：`smartband/<device-id>/data|cmd|status|ack`（默认 device-id=`bracelet01`）
-- STM32 固件无需改动，复用现有串口输出与命令解析。
 - 详细方案见 `docs/MQTT接入方案.md`。
+
+### ESP8266 串口协议（STM32 ↔ 板载 ESP8266，USART3 115200）
+
+| 方向 | 内容 | 说明 |
+|---|---|---|
+| STM32 → ESP | `D,<temp>,<humi>,<steps>\r\n` | 每 2s 一帧（DHT11 数据有效时），ESP 转成 JSON 发布 `.../data` |
+| ESP → STM32 | `1` / `2` / `3` / `4` | 云端 `.../cmd` 原样转发：LED 开、LED 灭、蜂鸣器开、蜂鸣器停 |
+| ESP → Broker | `status` = `online`/`offline`（遗嘱），`ack` = `{"cmd":..,"action":..}` | 看板用在线灯与 ACK 日志 |
 
 ## 备注
 

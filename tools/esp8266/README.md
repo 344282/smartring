@@ -1,0 +1,110 @@
+# ESP8266（野火指南者板载）接入说明
+
+本目录是 ESP8266 端的 Arduino 固件与烧录说明；STM32 端代码在 `User/esp8266/`。
+
+## 1. 系统链路
+
+```
+STM32（FreeRTOS）
+   │ USART3：PB10(TX)→ESP URXD，PB11(RX)←ESP UTXD，115200
+   ▼
+板载 ESP8266（Arduino + PubSubClient，本目录 .ino）
+   │ WiFi
+   ▼
+broker.emqx.io:1883
+   ▲
+手机/电脑看板（WebSocket 直连 Broker）
+```
+
+接上 ESP8266 后，**电脑上的 `gateway.py` 就不需要运行了**（否则同一个主题会有两份数据，互相覆盖）。看板 `serve.py` 可继续用于局域网打开页面，公网地址始终可用。
+
+## 2. 板载接线（野火指南者）
+
+| ESP8266 模组引脚 | STM32 引脚 | 说明 |
+|---|---|---|
+| URXD | PB10 | USART3_TX，跳帽「URX ↔ PB10」默认已连接 |
+| UTXD | PB11 | USART3_RX，跳帽「UTX ↔ PB11」默认已连接 |
+| CH_PD (EN) | PB8 | 高电平使能，代码已控制 |
+| RST | PB9 | 低电平复位，代码已控制 |
+
+- 板子右下方两对跳帽 `URX↔PB10`、`UTX↔PB11` 出厂默认插着，不用杜邦线。
+- **不要**拔掉 ESP 那两颗跳帽，否则 STM32 与模组断开。
+- 模组由板载 3.3V 供电。若 WiFi 频繁掉线，检查 USB 供电是否足够。
+
+## 3. 烧录 ESP8266 固件（板载模组）
+
+板载 ESP8266 没有独立 USB 口，需要借板子的 CH340 串口烧录。
+
+### 3.1 准备
+
+1. 电脑装 **Arduino IDE**（1.8.x 或 2.x）。
+2. Arduino IDE → 开发板管理器安装 **esp8266** 开发板包（Boards Manager 搜索 `esp8266` by ESP8266 Community）。
+3. 库管理器安装 **PubSubClient**（Nick O'Leary）。
+4. 打开 `smartband_esp8266/smartband_esp8266.ino`，把顶部两行改掉：
+   ```cpp
+   #define WIFI_SSID       "你的WiFi名"
+   #define WIFI_PASSWORD   "你的WiFi密码"
+   ```
+   热点名/密码注意大小写；`DEVICE_ID` 默认 `bracelet01`（要和看板里的设备 ID 一致）。
+
+### 3.2 接线进入下载模式
+
+1. **断电**（拔 USB）。
+2. 拔掉板子上**两组跳帽**：
+   - `CH340 RXD ↔ PA9`、`CH340 TXD ↔ PA10`（USB 转串口跳帽）
+   - `ESP URX ↔ PB10`、`ESP UTX ↔ PB11`（ESP8266 跳帽）
+3. 用杜邦线交叉连接 USB 转串口的排针与 ESP8266 的排针：
+   - CH340 **RXD** ↔ ESP8266 **UTXD**
+   - CH340 **TXD** ↔ ESP8266 **URXD**
+4. ESP8266 的 **EN (CH_PD) 接 3.3V**，**IO0 (GPIO0) 接 GND**（进入下载模式）。
+5. 给 ESP8266 的 **RST 接地再断开**一次（复位进入 Bootloader）。
+
+> 不同批次模组焊盘位置略有差异，以板子丝印 `URX/UTX/EN/IO0/RST` 为准；找不到 IO0 时先查野火《如何烧写 F103-指南者上的 ESP8266 WIFI 固件》帖。
+
+### 3.3 用 Arduino IDE 烧录
+
+Arduino IDE 选择：
+- 开发板：**Generic ESP8266 Module**（或 NodeMCU 1.0，视模组 Flash 大小；选 Generic 即可）
+- Upload Speed：115200 或 460800
+- 端口：选 CH340 对应的 COM 口（你的板子是 **COM4**）
+
+点击「上传」。由于手动进入下载模式、没有 DTR/RTS 自动复位，**如果上传停在 “Connecting...”**：
+1. 再次把 ESP8266 的 RST 接地再断开；
+2. 或改用 `esptool`（Arduino IDE 编译后「项目 → 导出已编译的二进制文件」得到 `.bin`），运行：
+   ```
+   esptool.py --port COM4 --baud 115200 --before no_reset --after hard_reset write_flash 0x00000 smartband_esp8266.ino.bin
+   ```
+   运行前同样保持 IO0 接 GND。
+
+### 3.4 烧录完成后恢复
+
+1. 断开 IO0 与 GND。
+2. 拔掉临时杜邦线，插回原来的跳帽：
+   - `CH340 RXD ↔ PA9`、`CH340 TXD ↔ PA10`
+   - `ESP URX ↔ PB10`、`ESP UTX ↔ PB11`
+3. 重新上电。
+
+## 4. 验证
+
+1. **先确认 DHT11 正常**：串口能看到 `DHT11 Temp:..C Humi:..%`。若一直 `DHT11 Error:1`，STM32 不会发出有效数据帧，看板仍会显示未连接——先修 DHT11 接线。
+2. 用手机/电脑打开看板（公网地址：`https://smartband-dashboard.app.workbuddy.host/?sharecode=3SHCWTRBRE`）。
+3. 看板顶部 **开发板** 指示灯 9 秒内变绿、温湿度/步数刷新 → ESP8266 链路成功。
+4. 点看板上的 LED / 蜂鸣器按钮，板子执行，且看板日志出现 `ACK ← ...`。
+
+串口（USART1，野火调试助手）调试信息：
+- 启动应看到 `ESP8266 Task Start`
+- 云端下发命令时看到 `ESP CMD:1`（或 2/3/4）
+
+## 5. 常见问题
+
+| 现象 | 排查 |
+|---|---|
+| 看板一直“未连接” | 先看串口有没有 `DHT11 Temp:`；再看 ESP8266 有没有真正烧录/连上 WiFi（手机热点 2.4GHz，ESP8266 不支持 5GHz） |
+| 热点是 5GHz | ESP8266 只支持 **2.4GHz WiFi**，把手机热点设为 2.4GHz 或开启“最大兼容性” |
+| `ESP CMD:` 没打印 | ESP 没连上 Broker 或没订阅 cmd；检查 WiFi 密码、主题/设备 ID 是否和看板一致 |
+| 数据刷一次就不动 | 供电不足导致 ESP 重启，换 USB 口/线，或给模组 3V3 加电容 |
+| 手机看板收不到但串口正常 | 看板设备 ID 与固件 `DEVICE_ID` 不一致；或电脑 `gateway.py` 还在跑（关掉它） |
+
+## 6. 备选方案（不刷模组时）
+
+若板载模组无法烧录，可保留野火出厂 AT 固件，改为在 STM32 里实现 AT 联网 + MQTT 报文（不刷 ESP8266）。届时把 `task_esp8266.c` 里的数据帧逻辑替换为 STM32 端 MQTT 客户端实现即可，看板与主题不变。
