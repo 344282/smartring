@@ -65,9 +65,11 @@ Demo_Code/
 │       ├── bsp_i2c.c/.h          PB13=SCL / PB12=SDA，开漏 SDA + 模块上拉
 │       ├── bsp_mpu6050.c/.h      WHO_AM_I 校验、±2g 加速度原始值读取
 │       └── task_mpu6050.c/.h     20ms 采样、加速度平方和阈值计步、串口 STEP 输出
-│   ├── esp8266/                  【WiFi模块】板载 ESP8266 联网（USART3）
+│   ├── esp8266/                  【WiFi模块】板载 ESP8266 联网（USART3，AT 直连模式）
 │   │   ├── bsp_esp8266.c/.h      PB10/PB11 USART3 115200 + PB8(EN)/PB9(RST) 控制（野火指南者板载）
-│   │   └── task_esp8266.c/.h     每 2s 发 "D,temp,humi,steps"，接收 1~4 命令控制 LED/蜂鸣器
+│   │   ├── esp_at.c/.h           AT 驱动：复位/连 2.4G WiFi/TCP 透传（不拆跳帽、不烧模组）
+│   │   ├── task_esp8266.c/.h     轻量 MQTT 客户端：2s 上报温湿度+步数、订阅 cmd、PING/LWT
+│   │   └── wifi_config.h.example WiFi 名称/密码模板（复制为 wifi_config.h，已 gitignore）
 │   ├── main.c                    早期主程序（蜂鸣器 SOS 单次播放）
 │   ├── main_led.c                独立 LED 演示主程序
 │   ├── main_sos.c                独立 SOS 演示主程序
@@ -279,8 +281,8 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 
 两条上网路径任选其一，**主题、JSON、看板完全一致**：
 
-1. **板载 ESP8266 直接联网（推荐，脱机）**：`User/esp8266/` 通过 USART3 驱动板载 ESP8266，ESP8266 跑 `tools/esp8266/smartband_esp8266/smartband_esp8266.ino`（Arduino + PubSubClient）直连公网 Broker。烧录与接线见 `tools/esp8266/README.md`。
-2. **USB 串口 + 电脑网关（备用）**：板子 USB 接电脑，`gateway.py` 把串口数据转发到 Broker。使用 ESP8266 时请关闭 `gateway.py`，避免同一主题重复发布。
+1. **板载 ESP8266 直接联网（当前默认，推荐，脱机）**：不拆跳帽、不烧 ESP8266。STM32 通过 USART3 直接驱动模组出厂 AT 固件连 2.4GHz WiFi 和 `broker.emqx.io:1883`，并内置轻量 MQTT 客户端（上报温湿度/步数、订阅命令、ACK、LWT）。STM32 关键词：`AT+CWMODE=1`→`AT+CWJAP`→`AT+CIPMODE=1`→`AT+CIPSTART`→`AT+CIPSEND`，之后透传 MQTT 报文。WiFi 凭据放在本地 `User/esp8266/wifi_config.h`（已 gitignore，参考 `wifi_config.h.example`）。说明见 `tools/esp8266/README.md`。
+2. **USB 串口 + 电脑网关（备用）**：板子 USB 接电脑，`gateway.py` 把串口数据转发到 Broker。使用板载联网时请关闭 `gateway.py`，避免同一主题重复发布；ESP8266 采用 AT 直连模式时不能再给它烧 Arduino 固件（两者互斥）。
 
 | 文件 | 说明 |
 |---|---|
@@ -296,14 +298,15 @@ K1/K2 和命令 1/2/3/4 的功能与裸机版本一致。
 - 主题：`smartband/<device-id>/data|cmd|status|ack`（默认 device-id=`bracelet01`）
 - 详细方案见 `docs/MQTT接入方案.md`。
 
-### ESP8266 串口协议（STM32 ↔ 板载 ESP8266，USART3 115200）
+### ESP8266 联网实现（STM32 内置 AT + 轻量 MQTT）
 
-| 方向 | 内容 | 说明 |
+| 阶段 | 内容 | 说明 |
 |---|---|---|
-| STM32 → ESP | `D,<temp>,<humi>,<steps>\r\n` | 每 2s 一帧（DHT11 数据有效时），ESP 转成 JSON 发布 `.../data` |
-| ESP → STM32 | `C,<1-4>\r\n` | 云端 `.../cmd` 下发命令：1=LED 开、2=LED 灭、3=蜂鸣器开、4=蜂鸣器停 |
-| ESP → STM32 | `L,<text>\r\n` | WiFi/MQTT 调试日志，STM32 转发到 USART1 显示为 `ESP: <text>` |
-| ESP → Broker | `status` = `online`/`offline`（遗嘱），`ack` = `{"cmd":..,"action":..}` | 看板用在线灯与 ACK 日志 |
+| AT 初始化 | `AT`→`ATE0`→`AT+GMR`→`AT+CWMODE=1`→`AT+CWJAP="SSID","PWD"` | 每阶段失败在串口打印 `ESP: [AT]/[WiFi] ...` 原因 |
+| TCP 透传 | `AT+CIPMUX=0`→`AT+CIPMODE=1`→`AT+CIPSTART="TCP","broker.emqx.io",1883`→`AT+CIPSEND` | 等到 `>` 后 USART3 即 MQTT 原始字节流 |
+| MQTT 上行 | 每 2s 发 `smartband/bracelet01/data`：`{"temp":..,"humi":..,"steps":..}` | DHT11 无效时不上报 |
+| MQTT 下行 | 订阅 `smartband/bracelet01/cmd`，收到 1/2/3/4 控制 LED/蜂鸣器并回 `.../ack` | 串口打印 `ESP CMD:x` |
+| 在线保持 | 连接带 LWT（`status=offline`），连上发 `online`(retain)；每 20s PINGREQ，8s 无响应自动复位 ESP 重连 | 重置后串口有 `ESP: [WiFi] connected` / `[MQTT] connected` 等日志 |
 
 ## 备注
 

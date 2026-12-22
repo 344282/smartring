@@ -229,4 +229,9 @@ void loop() {
 
 - 2026-12-22：已按本方案落地实现两端代码——STM32 `User/esp8266/bsp_esp8266.c/.h` + `task_esp8266.c/.h`（USART3 + PB8 EN/PB9 RST），ESP8266 固件 `tools/esp8266/smartband_esp8266/smartband_esp8266.ino`；接线/烧录/验证见 `tools/esp8266/README.md`。
 - 2026-12-22 调试增强：ESP8266 固件通过 `L,<text>` 帧输出 WiFi/MQTT 连接状态（连接/断开/失败/每 10s 状态/云端命令），STM32 行缓冲解析并转发到 USART1 显示为 `ESP: <text>`；控制命令改为带帧头 `C,<1-4>`，避免日志数字被误触发。USART3 接收环形缓冲扩至 256 字节。
+- 2026-12-22 架构调整（现场条件：无多余杜邦线、不能拔跳帽，无法给 ESP8266 单独烧录）：
+  - 改为 **AT 直连模式**：保持板载跳帽不动，STM32 通过 USART3 直接驱动 ESP8266 出厂 AT 固件 (`AT+CWMODE=1`→`AT+CWJAP`→`AT+CIPMODE=1`→`AT+CIPSTART`→`AT+CIPSEND` 透传)，在 STM32 上实现轻量 MQTT 客户端（CONNECT+LWT、SUBSCRIBE cmd、每 2s PUBLISH data、PUB cloud ack、每 20s PINGREQ、8s 超时复位重连）。
+  - 新增 `User/esp8266/esp_at.c/.h`（AT 驱动）、重写 `task_esp8266.c/.h`；`bsp_esp8266` 环形缓冲 512 字节并加 `ESP8266_RxClear()`；`User/esp8266/wifi_config.h` 存 WiFi 凭据（已 gitignore，模板 `wifi_config.h.example`）。
+  - 与 Arduino 固件方案互斥：AT 模式下不要给 ESP8266 烧 `.ino`；`tools/esp8266/` 的 `.ino`/烧录说明保留为可选方案。
+  - 两个 Keil 工程均编译通过 0 Error / 0 Warning（`Output/Hex_ZH.hex` 更新，内嵌 SSID=666 与密码）。需要重新烧录 STM32 后观察串口 `ESP: [AT]/[WiFi]/[TCP]/[MQTT]` 日志验证。
 - 早期版本只输出方案文档；现保留 `tools/mqtt/gateway.py` 作为 USB 串口备用通道，使用 ESP8266 时关闭网关即可。

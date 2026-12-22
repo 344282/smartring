@@ -182,3 +182,11 @@ char ESP8266_GetRxByte(char *pByte)
     }
     return 0;
 }
+
+/**
+ * @brief  清空接收环形缓冲（丢弃未读字节）
+ */
+void ESP8266_RxClear(void)
+{
+    s_rxTail = s_rxHead;
+}

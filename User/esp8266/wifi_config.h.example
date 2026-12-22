@@ -1,0 +1,8 @@
+/* 复制本文件为同目录下的 wifi_config.h，并填入实际 2.4GHz WiFi/热点信息。
+ * wifi_config.h 已加入 .gitignore，不会提交到 GitHub。 */
+#ifndef ESP_WIFI_SSID
+#define ESP_WIFI_SSID       "你的WiFi名"
+#endif
+#ifndef ESP_WIFI_PASSWORD
+#define ESP_WIFI_PASSWORD   "你的WiFi密码"
+#endif

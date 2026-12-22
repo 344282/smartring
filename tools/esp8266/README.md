@@ -1,5 +1,10 @@
 # ESP8266（野火指南者板载）接入说明
 
+> **重要（当前默认方案已变更）**：由于现场没有多余杜邦线且不能拔跳帽，当前 STM32 固件改为 **AT 直连模式**：
+> 不烧录 ESP8266，STM32 通过 USART3 直接发 AT 指令让模组连 WiFi/TCP，并在 STM32 内部实现 MQTT 客户端。
+> 此模式代码在 `User/esp8266/esp_at.c`、`task_esp8266.c`，WiFi 凭据在本地 `User/esp8266/wifi_config.h`（gitignore，模板 `wifi_config.h.example`）。
+> **AT 直连模式与下面 Arduino 固件互斥**：如果保持出厂 AT 固件，请勿按本目录烧录 `.ino`；本目录步骤仅在以后能拆跳帽/有杜邦线、想改回 ESP 端跑 MQTT 时参考。
+
 本目录是 ESP8266 端的 Arduino 固件与烧录说明；STM32 端代码在 `User/esp8266/`。
 
 ## 1. 系统链路
@@ -92,16 +97,15 @@ Arduino IDE 选择：
 3. 看板顶部 **开发板** 指示灯 9 秒内变绿、温湿度/步数刷新 → ESP8266 链路成功。
 4. 点看板上的 LED / 蜂鸣器按钮，板子执行，且看板日志出现 `ACK ← ...`。
 
-串口（USART1/COM4，115200，野火调试助手）调试信息（ESP8266 日志已通过 STM32 转发，前缀 `ESP: `）：
+串口（USART1/COM4，115200，野火调试助手 / mcuisp 之外的串口工具）日志（AT 直连模式下由 STM32 直接打印）：
 - 启动：`ESP8266 Task Start`
-- WiFi 连上：`ESP: [WiFi] connected IP=192.168.x.x RSSI=-55dBm`
-- WiFi 断开：`ESP: [WiFi] disconnected status=...`（随后每 5s 自动重连）
-- MQTT 连上：`ESP: [MQTT] connected broker.emqx.io:1883 topic=smartband/bracelet01/#`
-- MQTT 失败：`ESP: [MQTT] connect failed rc=...`（最多 10s 一条）
-- 定时心跳：`ESP: [STAT] WiFi=OK IP=... RSSI=..dBm MQTT=OK`（每 10s 一条，掉线时显示 `WiFi=DOWN`）
-- 云端命令：`ESP CMD:1`（点击看板按钮时才出现一次，同时 ESP 会打印 `ESP: [CMD] cloud -> STM32 : 1`）
+- AT 应答与版本：`ESP: [AT] module responded`、`ESP: [AT] AT version:...`、`ESP: [AT] SDK version:...`
+- 阶段日志：`ESP: [WiFi] connecting ...` → `ESP: [WiFi] connected` → `ESP: [TCP] connected` → `ESP: [MQTT] connected broker.emqx.io:1883`
+- 失败原因：`ESP: [AT] no response` / `[WiFi] join failed` / `[TCP] connect failed` / `[TCP] CIPSEND failed` / `[MQTT] CONNACK failed` / `[MQTT] ping timeout, reconnect`
+- 云端命令：`ESP CMD:1`（点击看板按钮时才出现一次）
+- 重连：每 20s 发一次 MQTT PING；8s 无响应或 TCP 异常会自动硬复位 ESP8266 重新连 WiFi/TCP/MQTT
 
-> 如果没烧录 MQTT 固件（模组仍在出厂 AT 固件），串口里会看到**每 2 秒固定出现** `ESP CMD:2/1`，那是 AT 固件把 STM32 发的 `D,28,7,10` 数据帧原样回显、其中数字被旧解析逻辑误判。新版解析要求整行匹配 `C,<数字>`，回显不会再被当成命令；同时看板设备灯不会变绿、Broker 上只有 `status=offline`。
+> 若 ESP8266 仍在出厂 AT 固件且已验证可响应 AT，看板“开发板”灯变绿需要：WiFi 热点为 **2.4GHz** 且 SSID/密码与 `User/esp8266/wifi_config.h` 一致、手机热点有移动数据、电脑上的 `gateway.py` 已关闭（避免重复发布）。
 
 ## 5. 常见问题
 

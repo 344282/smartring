@@ -744,9 +744,19 @@
               <FileType>5</FileType>
               <FilePath>..\..\User\esp8266\bsp_esp8266.h</FilePath>
             </File>
+            <File>
+              <FileName>esp_at.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\esp8266\esp_at.c</FilePath>
+            </File>
+            <File>
+              <FileName>esp_at.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\User\esp8266\esp_at.h</FilePath>
+            </File>
           </Files>
         </Group>
-<Group>
+        <Group>
           <GroupName>USER</GroupName>
           <Files>
             <File>
